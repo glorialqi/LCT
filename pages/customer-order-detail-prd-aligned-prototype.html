@@ -2329,6 +2329,16 @@
     }
     body[data-order-readonly="true"] #orderInfoView .order-product-table.is-readonly th:last-child,
     body[data-order-readonly="true"] #orderInfoView .order-product-table.is-readonly td:last-child { display:none !important; }
+    /* 商品明细中不可编辑字段统一灰底 */
+    html body.customer-workbench #orderDetailForm .order-product-table input.control[readonly],
+    html body.customer-workbench #orderDetailForm .order-product-table select.control:disabled {
+      background:#f4f6f8 !important;
+      background-color:#f4f6f8 !important;
+      color:#64748b !important;
+      border-color:#e2e7ef !important;
+      opacity:1 !important;
+      cursor:default !important;
+    }
     /* 来源类型≠手动创建：仅部分字段可编辑 */
     [data-source-restricted="true"] input.control:read-only,
     [data-source-restricted="true"] textarea.control:read-only,
