@@ -1825,18 +1825,17 @@
     const option = (value, label) => '<option value="' + esc(value) + '"' + (value === label ? ' selected' : '') + '>' + esc(value) + '</option>';
     openActionDialog({
       title: '接收客户需求',
-      body: '<p class="demand-dialog-copy">请录入 4PL 侧组织和承接主体。来源系统直连数据在接收后只读，不允许手工修改。</p>' +
+      body: '<p class="demand-dialog-copy">请录入 4PL 侧组织信息。来源系统直连数据在接收后只读，不允许手工修改。</p>' +
         '<div class="demand-dialog-grid">' +
         '<div class="demand-dialog-field field"><label for="receiveSalesperson">业务员<span class="required">*</span></label><select id="receiveSalesperson" name="salesperson" required>' + option('苏丽蓉') + option('陈一一') + option('丁阳') + '</select><div class="ui-field-message"></div></div>' +
         '<div class="demand-dialog-field field"><label for="receiveDepartment">业务员部门<span class="required">*</span></label><select id="receiveDepartment" name="department" required>' + option('供应链物流综合部') + option('物流运营部') + '</select><div class="ui-field-message"></div></div>' +
         '<div class="demand-dialog-field field"><label for="receiveBusinessUnit">经营单位</label><input id="receiveBusinessUnit" name="businessUnit" value="' + esc(org.businessUnit || '供应链物流科技') + '" readonly></div>' +
         '<div class="demand-dialog-field field"><label for="receiveAccountingGroup">核算组<span class="required">*</span></label><select id="receiveAccountingGroup" name="accountingGroup" required>' + option('供应链物流综合核算组') + option('物流运营核算组') + '</select><div class="ui-field-message"></div></div>' +
         '<div class="demand-dialog-field field"><label for="receiveSalesmanCompany">业务员公司<span class="required">*</span></label><select id="receiveSalesmanCompany" name="salesmanCompany" required>' + option('厦门建发物流有限公司') + option('建发物流（上海）有限公司') + '</select><div class="ui-field-message"></div></div>' +
-        '<div class="demand-dialog-field field"><label for="receiveOurCompany">我方公司<span class="required">*</span></label><select id="receiveOurCompany" name="ourCompany" required>' + option(demand.ourCompany || '厦门建发物流有限公司') + option('建发物流（上海）有限公司') + '</select><div class="ui-field-message"></div></div>' +
                 '</div>',
       confirmText: '确认接收',
       onSubmit: async ({ form, submitBtn }) => {
-        const requiredNames = ['salesperson', 'department', 'accountingGroup', 'salesmanCompany', 'ourCompany'];
+        const requiredNames = ['salesperson', 'department', 'accountingGroup', 'salesmanCompany'];
         let valid = true;
         requiredNames.forEach((name) => {
           const field = form.elements[name];
@@ -1855,7 +1854,7 @@
           accountingGroup: form.elements.accountingGroup.value,
           salesmanCompany: form.elements.salesmanCompany.value
         };
-        demand.ourCompany = form.elements.ourCompany.value;
+        demand.ourCompany = form.elements.salesmanCompany.value;
         demand.status = 'received';
         demand.source.receiver = '苏丽蓉';
         demand.source.receivedAt = nowText();
