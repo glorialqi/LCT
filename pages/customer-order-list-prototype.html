@@ -169,6 +169,8 @@
     .col-route { width:280px; min-width:280px; }
     .col-scope { width:132px; min-width:132px; }
     .col-contract { width:92px; min-width:92px; }
+    .col-crm-contract-no { width:150px; min-width:150px; font-variant-numeric:tabular-nums; }
+    .col-crm-contract-version { width:92px; min-width:92px; }
     .col-person { width:84px; min-width:84px; }
     .col-department { width:104px; min-width:104px; }
     .col-created { width:150px; min-width:150px; }
@@ -521,7 +523,8 @@
                 <div class="query-field"><label for="queryServiceScope">服务范围</label><select id="queryServiceScope"><option value="">请选择</option><option>运输</option><option>报关</option><option>仓储</option></select></div>
                 <div class="query-field advanced-field"><label for="queryArrangeStatus">安排状态</label><select id="queryArrangeStatus"><option value="">请选择</option><option>待安排</option><option>部分安排</option><option>已安排</option></select></div>
                 <!-- 确认状态筛选项本期删除 -->
-                <div class="query-field advanced-field"><label for="queryContractStatus">合同状态</label><select id="queryContractStatus"><option value="">请选择</option><option>待签约</option><option>签约中</option><option>已生效</option></select></div>
+                <div class="query-field advanced-field"><label for="queryCrmContractNo">CRM合同号</label><input id="queryCrmContractNo" type="text" placeholder="请输入"></div>
+                <div class="query-field advanced-field"><label for="queryContractStatus">合同状态</label><select id="queryContractStatus"><option value="">请选择</option><option>未创建</option><option>未生成</option><option>创建</option><option>待审</option><option>待签约</option><option>签约中</option><option>已生效</option></select></div>
                 <div class="query-field advanced-field"><label for="queryTransportType">运输类型</label><select id="queryTransportType"><option value="">请选择</option><option>汽运</option><option>水运</option><option>空运</option></select></div>
                 <div class="query-field advanced-field"><label for="queryShippingType">航运类型</label><select id="queryShippingType"><option value="">请选择</option><option>内贸水运</option><option>国际航运</option></select></div>
                 <div class="query-field advanced-field"><label for="queryShipmentMode">装运方式</label><select id="queryShipmentMode"><option value="">请选择</option><option>散货</option><option>集装箱</option><option>件杂货</option></select></div>
@@ -574,7 +577,7 @@
                     <th class="col-route">服务要求<span class="sort">↕</span></th>
                     <th class="col-short">业务类型<span class="sort">↕</span></th>
                     <th class="col-scope">服务范围<span class="sort">↕</span></th>
-                    <th class="col-contract">合同状态<span class="sort">↕</span></th>
+                    <th class="col-contract">合同状态<span class="sort">↕</span></th><th class="col-crm-contract-no">CRM合同号<span class="sort">↕</span></th><th class="col-crm-contract-version">CRM合同版本<span class="sort">↕</span></th>
                     <th class="col-person">业务员<span class="sort">↕</span></th>
                     <th class="col-company">公司<span class="sort">↕</span></th>
                     <th class="col-department">部门<span class="sort">↕</span></th>
@@ -1188,7 +1191,8 @@ const closeArrangementDialog = () => { arrangementDialog.hidden = true; };
             arrangeBtn.remove();
           }
 
-          // 「更多」：待履约 / 履约中 → 版本维护；全部状态 → 查看合同
+          // 「更多」：待履约 / 履约中 → 版本维护；CRM 合同状态决定签署/正本回收操作
+          const contractStatus = row.dataset.contractStatus || row.querySelector('.col-contract .contract-status')?.textContent.trim() || '未创建';
           let menu = actions.querySelector('.row-more-source');
           if (!menu) {
             const trigger = document.createElement('button');
@@ -1209,7 +1213,10 @@ const closeArrangementDialog = () => { arrangementDialog.hidden = true; };
             const canViewArrange = inFulfil || status === 'completed' || status === 'voided';
             if (canViewArrange) items.push(['查看物流安排', '打开 ' + row.dataset.order + ' 的物流委托列表']);
             if (inFulfil) items.push(['版本维护', '打开 ' + row.dataset.order + ' 的版本维护']);
-            items.push(['查看合同', '查看 ' + row.dataset.order + ' 的合同']);
+            if (contractStatus === '待签约') items.push(['发起签署', '发起 ' + row.dataset.order + ' 的合同签署']);
+            if (contractStatus === '签约中') items.push(['正本回收', '回收 ' + row.dataset.order + ' 的合同正本']);
+            if (contractStatus === '已生效') items.push(['撤回正本回收', '撤回 ' + row.dataset.order + ' 的合同正本回收']);
+            if (!['未创建', '未生成'].includes(contractStatus)) items.push(['查看合同', '查看 ' + row.dataset.order + ' 的合同']);
             menu.innerHTML = items.map((item) => '<button type="button" data-toast="' + item[1] + '">' + item[0] + '</button>').join('');
           }
         });
@@ -1658,10 +1665,53 @@ const closeArrangementDialog = () => { arrangementDialog.hidden = true; };
       };
 
 
+      const CRM_CONTRACT_STATUS_OVERRIDES = {
+        'FCO202610270006': '创建',
+        'FCO202610270005': '待审',
+        'FCO202610270004': '待签约',
+        'FCO202610270003': '签约中',
+        'FCO202610270002': '已生效',
+        'FCO202610270008': '未创建',
+        'FCO202610270007': '未创建'
+      };
+      const augmentCrmContractColumns = () => {
+        const headRow = document.querySelector('.order-table thead tr');
+        const contractTh = headRow.querySelector('.col-contract');
+        if (contractTh && !headRow.querySelector('.col-crm-contract-no')) {
+          const noTh = document.createElement('th');
+          noTh.className = 'col-crm-contract-no';
+          noTh.innerHTML = 'CRM合同号<span class="sort">↕</span>';
+          const versionTh = document.createElement('th');
+          versionTh.className = 'col-crm-contract-version';
+          versionTh.innerHTML = 'CRM合同版本<span class="sort">↕</span>';
+          contractTh.after(noTh, versionTh);
+        }
+        rows.forEach((row) => {
+          if (row.querySelector('.col-crm-contract-no')) return;
+          const currentStatus = (row.dataset.contractStatus || '').trim();
+          const status = CRM_CONTRACT_STATUS_OVERRIDES[row.dataset.order] || (currentStatus && currentStatus !== '--' ? currentStatus : '未创建');
+          row.dataset.contractStatus = status;
+          const contractCell = row.querySelector('.col-contract');
+          if (contractCell) contractCell.innerHTML = '<span class="contract-status">' + status + '</span>';
+          const noCell = document.createElement('td');
+          noCell.className = 'col-crm-contract-no';
+          const versionCell = document.createElement('td');
+          versionCell.className = 'col-crm-contract-version';
+          if (['未创建', '未生成'].includes(status)) {
+            noCell.textContent = '--';
+            versionCell.textContent = '--';
+          } else {
+            noCell.textContent = 'CRM-' + row.dataset.order.replace(/^FCO|^CO-/, '');
+            versionCell.textContent = 'V1.0';
+          }
+          contractCell?.after(noCell, versionCell);
+        });
+      };
       normalizeStatusLabels();
       augmentProductNames();
       augmentRouteCells();
       augmentColumns();
+      augmentCrmContractColumns();
       syncRowActions();
 
       document.addEventListener('click', (event) => {

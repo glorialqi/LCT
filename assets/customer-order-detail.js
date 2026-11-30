@@ -90,7 +90,7 @@
     return {
       no: '—',
       version: '—',
-      status: '未生成',
+      status: '未创建',
       signMethod: 'E建签签约',
       templateType: '我司范本',
       esignUrl: '',
@@ -106,9 +106,9 @@
   }
 
   function normalizeContractStatusForOrder(orderStatus, value) {
-    const contractStatuses = ['未生成', '创建', '待审', '待签约', '签约中', '已生效'];
+    const contractStatuses = ['未创建', '未生成', '创建', '待审', '待签约', '签约中', '已生效'];
     const normalized = contractStatuses.includes(value) ? value : '';
-    return normalized || '未生成';
+    return normalized || '未创建';
   }
 
   const contract = { ...fallbackContract(), ...(record.contract || {}) };
@@ -221,8 +221,8 @@
   }
   const contractOverview = document.getElementById('orderContractOverviewStatus');
     if (contractOverview) {
-      contractOverview.textContent = contract.status || '未生成';
-      contractOverview.dataset.status = contract.status || '未生成';
+      contractOverview.textContent = contract.status || '未创建';
+      contractOverview.dataset.status = contract.status || '未创建';
     }
     window.syncOrderDocumentActions?.();
   }
@@ -595,7 +595,7 @@
       win.document.close();
       return;
     }
-    if (contract.status === '未生成') {
+    if (['未创建', '未生成'].includes(contract.status)) {
       notify('error', '请先点击【生成CRM合同】创建 CRM 合同');
       return;
     }
