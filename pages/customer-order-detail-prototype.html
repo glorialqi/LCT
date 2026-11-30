@@ -837,6 +837,7 @@
               <button class="detail-btn danger" id="cancelOrderBtn" type="button" hidden>取消订单</button>
               <button class="detail-btn danger" id="deleteVersionBtn" type="button" hidden>删除版本维护</button>
               <button class="detail-btn" id="cancelCompleteBtn" type="button" hidden>取消完结</button>
+              <button class="detail-btn primary" id="generateCrmContractBtn" type="button" hidden>发起CRM合同</button>
               <button class="detail-btn primary" id="initiateSignBtn" type="button" hidden>发起签署</button>
               <button class="detail-btn" id="withdrawSignBtn" type="button" hidden>撤销签署（E建签签约）</button>
               <button class="detail-btn primary" id="reclaimOriginalBtn" type="button" hidden>正本回收（线下签约）</button>
@@ -1371,6 +1372,32 @@
     </section>
   </div>
 
+  <div class="contract-modal-backdrop" id="generateContractDialog" hidden>
+    <section class="contract-modal" role="dialog" aria-modal="true" aria-labelledby="generateContractDialogTitle" tabindex="-1">
+      <div class="contract-modal-head">
+        <div>
+          <div class="contract-modal-title" id="generateContractDialogTitle">合同签约确认单</div>
+          <div class="contract-modal-subtitle">客户订单 <span id="generateContractOrderNo">—</span> · 系统将创建 CRM 合同</div>
+        </div>
+        <button class="contract-modal-close" id="generateContractDialogClose" type="button" title="关闭合同签约确认单" aria-label="关闭合同签约确认单">✕</button>
+      </div>
+      <div class="contract-modal-body">
+        <div class="contract-preview-grid">
+          <div class="contract-preview-field"><label>是否生成CRM合同</label><strong id="generateContractIsCreate">是</strong></div>
+          <div class="contract-preview-field"><label>合同正文类型</label><strong id="generateContractBodyType">系统自动生成</strong></div>
+          <div class="contract-preview-field"><label>签约方式</label><strong id="generateContractSignMethod">E建签签约</strong></div>
+          <div class="contract-preview-field"><label>审批通过后自动正本回收</label><strong id="generateContractReclaim">是</strong></div>
+        </div>
+        <div class="contract-preview-parties">
+          <div class="contract-preview-party"><h4>我方</h4><p><b>联系人：</b><span id="generateContractPrincipalName">—</span></p></div>
+          <div class="contract-preview-party"><h4>客户</h4><p><b>联系人：</b><span id="generateContractCounterpartyName">—</span></p></div>
+        </div>
+        <p id="generateContractHint" style="margin:12px 0 0;color:#64748b;font-size:11px">以上信息由客户订单合同信息区自动带出，可返回订单修改后重新生成。</p>
+      </div>
+      <div class="contract-modal-foot"><button class="detail-btn" id="generateContractDialogCancel" type="button">取消</button><button class="detail-btn primary" id="generateContractDialogConfirm" type="button">确认生成</button></div>
+    </section>
+  </div>
+
   <div class="detail-more-menu" id="detailMoreMenu" role="menu" aria-label="更多订单操作" hidden></div>
 
   <div class="order-fee-route-menu" id="orderFeeRouteMenu" role="dialog" aria-label="选择费用适用线路" hidden></div>
@@ -1550,6 +1577,11 @@
           sequence = sequence.concat(logisticsGenerationActions);
         }
         const contractStatus = (document.getElementById('orderContractOverviewStatus')?.textContent || '').trim();
+        const contractMissing = ['', '未创建', '未生成'].includes(contractStatus);
+        if (['待履约', '履约中'].includes(status) && contractMissing) {
+          const viewIndex = sequence.indexOf('viewContractBtn');
+          sequence.splice(viewIndex >= 0 ? viewIndex + 1 : 0, 0, 'generateCrmContractBtn');
+        }
         const signMethodValue = document.querySelector('[data-contract-setting="signMethod"]')?.value || '';
         const signMethod = ({ elb: 'E建签签约', offline: '线下签约', no_sign: '无需签署' })[signMethodValue] || '';
         const signingActions = contractStatus === '待签约'
