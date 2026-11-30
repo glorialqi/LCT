@@ -410,7 +410,7 @@
     customer: '青岛绿洲园花生食品有限公司',
     customerType: '外部客户',
     customerBusinessUnit: '供应链物流科技',
-    demandScene: '采购/移仓',
+    demandScene: '昌富利租船订舱',
     contactName: '王晓琳',
     contactPhone: '138 5320 7618',
     ourCompany: '厦门建发物流有限公司',
