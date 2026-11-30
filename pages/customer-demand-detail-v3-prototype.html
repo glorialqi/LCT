@@ -173,8 +173,7 @@
             <section class="demand-section" id="createOrgSection" aria-labelledby="createOrgTitle">
               <div class="demand-section-head">
                 <h2 class="demand-section-title" id="createOrgTitle"><svg><use href="#p-demand"/></svg>4PL组织信息</h2>
-                <span class="demand-muted" id="createOrgHint">新增时选填</span>
-              </div>
+                </div>
               <div class="demand-section-body">
                 <div class="demand-form-grid">
                   <div class="demand-form-field field"><label for="createSalesperson">业务员</label><select id="createSalesperson" name="salesperson"><option value="">请选择业务员</option><option>苏丽蓉</option><option>陈一一</option><option>丁阳</option></select><div class="ui-field-message"></div></div>
@@ -194,7 +193,7 @@
               <div class="demand-section-body">
                 <div class="demand-data-table-wrap">
                   <table class="demand-data-table demand-product-form-table" aria-label="客户需求商品明细">
-                    <thead><tr><th>贸易合同号</th><th>贸易合同类型</th><th>商品中文名<span class="required">*</span></th><th>商品描述</th><th>标准数量<span class="required">*</span></th><th>标准单位<span class="required">*</span></th><th>单件重量</th><th>单件重量单位</th><th>规格尺寸</th><th>溢装率（%）</th><th>短装率（%）</th><th>货值单价</th><th>货值金额</th><th>货值币种</th><th>包装数量</th><th>包装单位</th><th>商品英文名</th><th>操作</th></tr></thead>
+                    <thead><tr><th>商品中文名<span class="required">*</span></th><th>商品描述</th><th>标准数量<span class="required">*</span></th><th>标准单位<span class="required">*</span></th><th>单件重量描述</th><th>规格尺寸</th><th>层高描述</th><th>溢装率（%）</th><th>短装率（%）</th><th>货值单价</th><th>货值金额</th><th>货值币种</th><th>包装数量</th><th>包装单位</th><th>贸易合同号</th><th>贸易合同类型</th><th>商品英文名</th><th>操作</th></tr></thead>
                     <tbody id="createProductBody"></tbody>
                   </table>
                 </div>
@@ -271,7 +270,6 @@
           <section class="demand-section" id="receiveOrgSection" aria-labelledby="receiveOrgTitle">
             <div class="demand-section-head">
               <h2 class="demand-section-title" id="receiveOrgTitle"><svg><use href="#p-demand"/></svg>4PL组织信息</h2>
-              <span class="demand-muted" id="receiveOrgHint">接收时录入</span>
             </div>
             <div class="demand-section-body">
               <div class="demand-readonly-grid">
@@ -284,18 +282,18 @@
             </div>
           </section>
           <section class="demand-section" id="staticProductDetailSection" aria-labelledby="lineTitle">
-            <div class="demand-section-head"><h2 class="demand-section-title" id="lineTitle"><svg><use href="#p-package"/></svg>商品明细</h2><span class="demand-muted">数量按需求行核销</span></div>
+            <div class="demand-section-head"><h2 class="demand-section-title" id="lineTitle"><svg><use href="#p-package"/></svg>商品明细</h2></div>
             <div class="demand-section-body">
               <div class="demand-data-table-wrap">
                 <table class="demand-data-table demand-product-detail-table" aria-label="客户需求商品明细">
-                  <thead><tr><th>行号</th><th>贸易合同号</th><th>贸易合同类型</th><th>商品中文名</th><th>商品描述</th><th class="num">标准数量</th><th>标准单位</th><th class="num">单件重量</th><th>单件重量单位</th><th>规格尺寸</th><th class="num">溢装率</th><th class="num">短装率</th><th class="num">货值单价</th><th class="num">货值金额</th><th>货值币种</th><th class="num">包装数量</th><th>包装单位</th><th>商品英文名</th></tr></thead>
+                  <thead><tr><th>商品中文名</th><th>商品描述</th><th class="num">标准数量</th><th>标准单位</th><th>单件重量描述</th><th>规格尺寸</th><th>层高描述</th><th class="num">溢装率</th><th class="num">短装率</th><th class="num">货值单价</th><th class="num">货值金额</th><th>货值币种</th><th class="num">包装数量</th><th>包装单位</th><th>贸易合同号</th><th>贸易合同类型</th><th>商品英文名</th></tr></thead>
                   <tbody id="overviewLineBody"></tbody>
                 </table>
               </div>
             </div>
           </section>
           <section class="demand-section" id="staticBookingExtensionSection" aria-labelledby="bookingExtensionTitle">
-            <div class="demand-section-head"><h2 class="demand-section-title" id="bookingExtensionTitle"><svg><use href="#p-contract"/></svg>服务要求</h2><span class="status running">服务要求</span></div>
+            <div class="demand-section-head"><h2 class="demand-section-title" id="bookingExtensionTitle"><svg><use href="#p-contract"/></svg>服务要求</h2></div>
             <div class="demand-section-body">
               <div class="demand-readonly-grid">
                 <div class="demand-field" id="staticTransportTypeField"><div class="demand-field-label">运输类型</div><div class="demand-readonly-value" id="staticServiceItemsValue"></div></div>
@@ -330,7 +328,7 @@
 
 
           <section class="demand-section" id="staticInsuranceSection" aria-labelledby="insuranceConventionTitle">
-            <div class="demand-section-head"><h2 class="demand-section-title" id="insuranceConventionTitle"><svg><use href="#p-contract"/></svg>保险约定</h2><span class="demand-muted">来源直连，只读</span></div>
+            <div class="demand-section-head"><h2 class="demand-section-title" id="insuranceConventionTitle"><svg><use href="#p-contract"/></svg>保险约定</h2></div>
             <div class="demand-section-body">
               <div class="demand-readonly-grid">
                 <div class="demand-field"><div class="demand-field-label">是否免保险</div><div class="demand-readonly-value" id="staticInsuranceExemptValue"></div></div>

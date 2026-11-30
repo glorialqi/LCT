@@ -483,8 +483,8 @@
       updatedAt: '2026-10-29 08:54:37'
     },
     lines: [
-      { id: 'L1', no: 1, tradeContractNo: 'HT2026-0821', tradeContractType: '销售合同', name: '脱皮花生仁', nameEn: 'Blanched Peanut Kernels', description: '食品级出口包装，托盘承载', spec: '650 × 450 × 180 mm', specDimensions: '650 × 450 × 180 mm', unit: '吨', required: 100, pieceWeight: 25, pieceWeightUnit: 'kg', overRate: 3, underRate: 2, goodsValueUnitPrice: 6200, goodsValueAmount: 620000, goodsValueCurrency: 'CNY', packageQuantity: 4000, packageUnit: '袋' },
-      { id: 'L2', no: 2, tradeContractNo: 'HT2026-0903', tradeContractType: '销售合同', name: '一级压榨花生油', nameEn: 'First-grade Pressed Peanut Oil', description: '200L 食品级钢桶，托盘承载', spec: '桶装 200L', specDimensions: '桶装 200L', unit: '吨', required: 24, pieceWeight: 180, pieceWeightUnit: 'kg', overRate: 1, underRate: 1, goodsValueUnitPrice: 11800, goodsValueAmount: 283200, goodsValueCurrency: 'CNY', packageQuantity: 134, packageUnit: '桶' }
+      { id: 'L1', no: 1, tradeContractNo: 'HT2026-0821', tradeContractType: '销售合同', name: '脱皮花生仁', nameEn: 'Blanched Peanut Kernels', description: '食品级出口包装，托盘承载', spec: '650 × 450 × 180 mm', specDimensions: '650 × 450 × 180 mm', unit: '吨', required: 100, pieceWeightDescription: '25 kg/件', layerHeightDescription: '单层堆码，层高约 1.2 m', overRate: 3, underRate: 2, goodsValueUnitPrice: 6200, goodsValueAmount: 620000, goodsValueCurrency: 'CNY', packageQuantity: 4000, packageUnit: '袋' },
+      { id: 'L2', no: 2, tradeContractNo: 'HT2026-0903', tradeContractType: '销售合同', name: '一级压榨花生油', nameEn: 'First-grade Pressed Peanut Oil', description: '200L 食品级钢桶，托盘承载', spec: '桶装 200L', specDimensions: '桶装 200L', unit: '吨', required: 24, pieceWeightDescription: '180 kg/桶', layerHeightDescription: '双层堆码，层高约 1.1 m', overRate: 1, underRate: 1, goodsValueUnitPrice: 11800, goodsValueAmount: 283200, goodsValueCurrency: 'CNY', packageQuantity: 134, packageUnit: '桶' }
     ],
     versions: [
       { version: 'V1', type: '首次提交', changeNo: '--', status: 'rejected', submittedAt: '2026-10-27 15:10', handledBy: '李四', effectiveAt: '--', reason: '客户联系人信息不完整', snapshot: { quantities: { L1: 100, L2: 24 }, pickupDate: '2026-11-03' } },
@@ -883,22 +883,23 @@
   function renderOverviewLines() {
     $('overviewLineBody').innerHTML = demand.lines.length
       ? demand.lines.map((line) =>
-        '<tr><td>' + line.no + '</td>' +
-        '<td><span class="truncate-cell" title="' + esc(line.tradeContractNo) + '">' + esc(line.tradeContractNo) + '</span></td>' +
-        '<td>' + esc(line.tradeContractType) + '</td><td><strong>' + esc(line.name) + '</strong></td>' +
+        '<tr><td><strong>' + esc(line.name) + '</strong></td>' +
         '<td><span class="truncate-cell" title="' + esc(line.description) + '">' + esc(line.description) + '</span></td>' +
         '<td class="num">' + line.required + '</td><td>' + esc(line.unit) + '</td>' +
-        '<td class="num">' + line.pieceWeight + '</td><td>' + esc(line.pieceWeightUnit) + '</td>' +
+        '<td><span class="truncate-cell" title="' + esc(line.pieceWeightDescription || '') + '">' + esc(line.pieceWeightDescription || '--') + '</span></td>' +
         '<td><span class="truncate-cell" title="' + esc(line.specDimensions || line.spec) + '">' + esc(line.specDimensions || line.spec) + '</span></td>' +
+        '<td><span class="truncate-cell" title="' + esc(line.layerHeightDescription || '') + '">' + esc(line.layerHeightDescription || '--') + '</span></td>' +
         '<td class="num">' + line.overRate + '%</td><td class="num">' + line.underRate + '%</td>' +
         '<td class="num">' + (line.goodsValueUnitPrice == null ? '--' : amountText(line.goodsValueUnitPrice)) + '</td>' +
         '<td class="num">' + (line.goodsValueAmount == null ? '--' : amountText(line.goodsValueAmount)) + '</td>' +
         '<td>' + esc(line.goodsValueCurrency || '--') + '</td>' +
         '<td class="num">' + (line.packageQuantity == null ? '--' : line.packageQuantity) + '</td>' +
         '<td>' + esc(line.packageUnit || '--') + '</td>' +
+        '<td><span class="truncate-cell" title="' + esc(line.tradeContractNo) + '">' + esc(line.tradeContractNo) + '</span></td>' +
+        '<td>' + esc(line.tradeContractType) + '</td>' +
         '<td><span class="truncate-cell" title="' + esc(line.nameEn || '') + '">' + esc(line.nameEn || '--') + '</span></td></tr>'
       ).join('')
-      : emptyRow(18, '暂无需求商品');
+      : emptyRow(17, '暂无需求商品');
   }
 
   function renderProgress() {
@@ -1488,19 +1489,16 @@
 
   function productRowMarkup(line, index) {
     const units = ['吨', '千克', '立方米', '件'];
-    const weightUnits = ['kg', '吨'];
     const contractTypes = ['销售合同', '采购合同', '框架合同'];
     return '<tr data-product-row data-line-id="' + esc(line.id || ('L' + Date.now() + index)) + '">' +
-      '<td><input class="product-trade" value="' + esc(line.tradeContractNo || '') + '" placeholder="请输入合同号" aria-label="贸易合同号"></td>' +
-      '<td><select class="product-contract-type" aria-label="贸易合同类型"><option value="">请选择</option>' + contractTypes.map((type) => '<option' + (line.tradeContractType === type ? ' selected' : '') + '>' + type + '</option>').join('') + '</select></td>' +
       '<td><input class="product-name" list="productNameOptions" autocomplete="off" value="' + esc(line.name || '') + '" placeholder="搜索或选择商品" aria-label="商品中文名"></td>' +
       '<td><div class="demand-product-description-cell"><span class="product-description-text" title="' + esc(line.description || '') + '">' + esc(line.description || '--') + '</span>' +
       '<button class="product-description-edit" type="button" data-edit-product-description aria-label="编辑商品描述" title="编辑商品描述"><svg aria-hidden="true"><use href="#p-edit"/></svg></button></div></td>' +
       '<td><input class="product-qty" type="number" min="0" step="0.01" value="' + (line.required || '') + '" placeholder="请输入" aria-label="标准数量"></td>' +
       '<td><select class="product-unit" aria-label="标准单位">' + units.map((unit) => '<option' + (line.unit === unit ? ' selected' : '') + '>' + unit + '</option>').join('') + '</select></td>' +
-      '<td><input class="product-piece-weight" type="number" min="0" step="0.01" value="' + (line.pieceWeight || '') + '" placeholder="请输入" aria-label="单件重量"></td>' +
-      '<td><select class="product-weight-unit" aria-label="单件重量单位">' + weightUnits.map((unit) => '<option' + (line.pieceWeightUnit === unit ? ' selected' : '') + '>' + unit + '</option>').join('') + '</select></td>' +
+      '<td><input class="product-piece-weight-description" type="text" value="' + esc(line.pieceWeightDescription || '') + '" placeholder="请输入单件重量描述" aria-label="单件重量描述"></td>' +
       '<td><input class="product-spec" value="' + esc(line.specDimensions || line.spec || '') + '" placeholder="长 × 宽 × 高" aria-label="规格尺寸"></td>' +
+      '<td><input class="product-layer-height" type="text" value="' + esc(line.layerHeightDescription || '') + '" placeholder="请输入层高描述" aria-label="层高描述"></td>' +
       '<td><input class="product-over-rate" type="number" min="0" step="0.01" value="' + (line.overRate ?? '') + '" placeholder="%" aria-label="溢装率"></td>' +
       '<td><input class="product-under-rate" type="number" min="0" step="0.01" value="' + (line.underRate ?? '') + '" placeholder="%" aria-label="短装率"></td>' +
       '<td><input class="goods-value-price" type="number" min="0" step="0.01" value="' + (line.goodsValueUnitPrice ?? '') + '" placeholder="请输入" aria-label="货值单价"></td>' +
@@ -1508,6 +1506,8 @@
       '<td><input class="goods-value-currency" list="goodsValueCurrencyOptions" autocomplete="off" value="' + esc(line.goodsValueCurrency || '') + '" placeholder="搜索或选择币种" aria-label="货值币种"></td>' +
       '<td><input class="package-quantity" type="number" min="0" step="0.01" value="' + (line.packageQuantity ?? '') + '" placeholder="请输入" aria-label="包装数量"></td>' +
       '<td><input class="package-unit" list="packageUnitOptions" autocomplete="off" value="' + esc(line.packageUnit || '') + '" placeholder="搜索或选择单位" aria-label="包装单位"></td>' +
+      '<td><input class="product-trade" value="' + esc(line.tradeContractNo || '') + '" placeholder="请输入合同号" aria-label="贸易合同号"></td>' +
+      '<td><select class="product-contract-type" aria-label="贸易合同类型"><option value="">请选择</option>' + contractTypes.map((type) => '<option' + (line.tradeContractType === type ? ' selected' : '') + '>' + type + '</option>').join('') + '</select></td>' +
       '<td><input class="product-name-en" value="' + esc(line.nameEn || productEnglishNames[line.name] || '') + '" aria-label="商品英文名" readonly></td>' +
       '<td><button class="btn link demand-danger" type="button" data-remove-product>删除</button></td></tr>';
   }
@@ -1684,10 +1684,10 @@
         description: existing.description || '',
         required: Number(row.querySelector('.product-qty').value || 0),
         unit: row.querySelector('.product-unit').value,
-        pieceWeight: Number(row.querySelector('.product-piece-weight').value || 0),
-        pieceWeightUnit: row.querySelector('.product-weight-unit').value,
+        pieceWeightDescription: row.querySelector('.product-piece-weight-description').value.trim(),
         specDimensions,
         spec: specDimensions,
+        layerHeightDescription: row.querySelector('.product-layer-height').value.trim(),
         goodsValueUnitPrice: Number(row.querySelector('.goods-value-price').value || 0),
         goodsValueAmount: Number(row.querySelector('.goods-value-amount').value || 0),
         goodsValueCurrency: row.querySelector('.goods-value-currency').value.trim(),
@@ -2606,7 +2606,7 @@
 
     $('addCreateProductBtn').addEventListener('click', () => {
       readCreateForm();
-      demand.lines.push({ id: 'L' + Date.now(), no: demand.lines.length + 1, tradeContractNo: '', tradeContractType: '', name: '', nameEn: '', description: '', specDimensions: '', spec: '', unit: '吨', required: 0, pieceWeight: 0, pieceWeightUnit: 'kg', overRate: 0, underRate: 0, goodsValueUnitPrice: 0, goodsValueAmount: 0, goodsValueCurrency: 'CNY', packageQuantity: 0, packageUnit: '件' });
+      demand.lines.push({ id: 'L' + Date.now(), no: demand.lines.length + 1, tradeContractNo: '', tradeContractType: '', name: '', nameEn: '', description: '', specDimensions: '', spec: '', layerHeightDescription: '', unit: '吨', required: 0, pieceWeightDescription: '', overRate: 0, underRate: 0, goodsValueUnitPrice: 0, goodsValueAmount: 0, goodsValueCurrency: 'CNY', packageQuantity: 0, packageUnit: '件' });
       renderCreateProductRows();
       const last = $('createProductBody').lastElementChild;
       if (last) last.querySelector('.product-name').focus();

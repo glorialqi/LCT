@@ -2180,7 +2180,7 @@ html.demand-embedded .demand-content {
 }
 
 .demand-product-form-table {
-  min-width: 2480px;
+  min-width: 2400px;
 }
 
 .demand-product-form-table th,
@@ -2225,27 +2225,27 @@ html.demand-embedded .demand-content {
   white-space: nowrap;
 }
 
-.demand-product-form-table th:nth-child(5),
-.demand-product-form-table th:nth-child(7),
+.demand-product-form-table th:nth-child(1) { width: 160px; }
+.demand-product-form-table th:nth-child(2) { width: 180px; }
+.demand-product-form-table th:nth-child(3),
+.demand-product-form-table th:nth-child(4),
+.demand-product-form-table th:nth-child(8),
+.demand-product-form-table th:nth-child(9),
 .demand-product-form-table th:nth-child(10),
-.demand-product-form-table th:nth-child(11) {
+.demand-product-form-table th:nth-child(11),
+.demand-product-form-table th:nth-child(13) {
   width: 88px;
 }
-
-.demand-product-form-table th:nth-child(12),
-.demand-product-form-table th:nth-child(13),
-.demand-product-form-table th:nth-child(14),
-.demand-product-form-table th:nth-child(15),
-.demand-product-form-table th:nth-child(16) {
-  width: 108px;
+.demand-product-form-table th:nth-child(5),
+.demand-product-form-table th:nth-child(6),
+.demand-product-form-table th:nth-child(7),
+.demand-product-form-table th:nth-child(15) {
+  width: 168px;
 }
-
-.demand-product-form-table th:nth-child(17) {
-  width: 176px;
-}
+.demand-product-form-table th:nth-child(16) { width: 112px; }
+.demand-product-form-table th:nth-child(17) { width: 176px; }
 
 .demand-product-form-table .product-qty,
-.demand-product-form-table .product-piece-weight,
 .demand-product-form-table .product-over-rate,
 .demand-product-form-table .product-under-rate,
 .demand-product-form-table .goods-value-price,
@@ -2253,6 +2253,16 @@ html.demand-embedded .demand-content {
 .demand-product-form-table .package-quantity {
   min-width: 72px;
   max-width: 100px;
+}
+
+.demand-product-form-table .product-piece-weight-description,
+.demand-product-form-table .product-layer-height,
+.demand-product-form-table .product-spec {
+  min-width: 156px;
+}
+
+.demand-product-form-table .product-trade {
+  min-width: 150px;
 }
 
 .demand-product-form-table .product-name-en {
@@ -3326,16 +3336,6 @@ html.demand-embedded .demand-content {
 
 .demand-product-detail-table {
   min-width: 2200px;
-}
-
-.demand-product-detail-table th:first-child,
-.demand-product-detail-table td:first-child {
-  width: 56px;
-  min-width: 56px;
-  max-width: 56px;
-  padding-right: 8px;
-  padding-left: 8px;
-  text-align: center;
 }
 
 .demand-quote-table {
