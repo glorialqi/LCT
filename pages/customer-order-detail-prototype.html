@@ -811,6 +811,10 @@
           <div class="page-title-group">
             <div class="page-title">客户订单新增<span class="page-title-status order-status-chip" id="orderTitleStatusField" data-status="创建">创建</span><span class="page-title-order-number" id="orderOverviewNumber" hidden></span><svg><use href="#p-link"/></svg></div>
 
+            <div class="detail-view-tabs title-view-tabs" role="tablist" aria-label="订单详情视图">
+            <button class="detail-view-tab active" id="orderInfoTab" type="button" role="tab" aria-selected="true" aria-controls="orderInfoView" data-detail-tab="order">订单信息</button>
+            <button class="detail-view-tab" id="feedbackTab" type="button" role="tab" aria-selected="false" aria-controls="feedbackView" data-detail-tab="feedback" tabindex="-1">履约反馈</button>
+          </div>
           </div>
 
           <div class="page-head-spacer"></div>
@@ -843,30 +847,10 @@
           </div>
 
         </div>
-        <div class="detail-view-switch-row" id="orderViewSwitchRow">
-          <div class="detail-view-tabs" role="tablist" aria-label="订单详情视图">
-            <button class="detail-view-tab active" id="orderInfoTab" type="button" role="tab" aria-selected="true" aria-controls="orderInfoView" data-detail-tab="order">订单信息</button>
-            <button class="detail-view-tab" id="feedbackTab" type="button" role="tab" aria-selected="false" aria-controls="feedbackView" data-detail-tab="feedback" tabindex="-1">履约反馈</button>
-          </div>
-          <div class="detail-subnav-divider" aria-hidden="true"></div>
-
-          <nav class="order-module-nav" id="orderModuleNav" aria-label="订单模块与状态导航">
-            <div class="order-module-links">
-              <button type="button" data-module-target="organizationSection">组织信息</button>
-              <button type="button" data-module-target="basicInfoSection">基础信息</button>
-              <button type="button" data-module-target="orderProductsSection">商品明细</button>
-              <button type="button" data-module-target="orderRoutesSection">服务要求</button>
-              <button type="button" data-module-target="costProfitSection">预估费用</button>
-              <button type="button" data-module-target="contractSection">合同信息</button>
-              <button type="button" data-module-target="systemInfoSection">系统信息</button>
-            </div>
-            <div class="order-quick-statuses" aria-label="订单状态摘要" hidden>
-              <span class="order-quick-status-item" title="订单状态"><span class="order-quick-status-label">订单</span><span class="order-status-chip status-field-value" id="orderStatusField" data-order-status-field data-order-status-pill data-status="创建">创建</span></span>
-              
-              <span class="order-quick-status-item" title="安排状态"><span class="order-quick-status-label">安排</span><span class="order-status-chip" id="orderArrangementStatusField" data-order-arrangement-status-field></span></span>
-              <span class="order-quick-status-item" title="合同状态"><span class="order-quick-status-label">合同</span><span class="order-status-chip" id="orderContractOverviewStatus"></span></span>
-            </div>
-          </nav>
+                <div class="order-status-sources" hidden aria-hidden="true">
+          <span id="orderStatusField" data-order-status-field data-order-status-pill data-status="创建">创建</span>
+          <span id="orderArrangementStatusField" data-order-arrangement-status-field></span>
+          <span id="orderContractOverviewStatus"></span>
         </div>
         <div class="detail-view" id="orderInfoView" role="tabpanel" aria-labelledby="orderInfoTab">
 
@@ -1347,7 +1331,7 @@
       </div>
       <div class="feedback-preview-foot"><button class="detail-btn" id="feedbackAttachmentCancel" type="button">取消</button><button class="detail-btn primary" id="feedbackAttachmentConfirm" type="button" disabled>上传附件</button></div>
     </section>
-  </div>  
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <div class="contract-modal-backdrop" id="contractDialog" hidden>
