@@ -207,28 +207,14 @@
               </div>
               <div class="demand-section-body">
                 <div class="demand-form-grid">
-                  <div class="demand-form-field span-3 field" id="createTransportTypeField">
-                    <label>运输类型<span class="required">*</span></label>
-                    <details class="demand-multi-select" id="createTransportType" data-multi-select-name="serviceItems">
-                      <summary><span class="demand-multi-select-value" data-multi-select-value data-placeholder="请选择运输类型">请选择运输类型</span><svg aria-hidden="true"><use href="#p-chevron"/></svg></summary>
-                      <div class="demand-multi-select-menu">
-                        <label class="demand-multi-select-option"><input type="checkbox" name="serviceItems" value="水运">水运</label>
-                        <label class="demand-multi-select-option"><input type="checkbox" name="serviceItems" value="汽运">汽运</label>
-                        <label class="demand-multi-select-option"><input type="checkbox" name="serviceItems" value="铁运">铁运</label>
-                      </div>
-                    </details>
+                  <div class="demand-form-field field" id="createTransportTypeField">
+                    <label for="createServiceItems">运输类型<span class="required">*</span></label>
+                    <select id="createServiceItems" name="serviceItems" required><option value="">请选择运输类型</option><option>水运</option><option>汽运</option><option>铁运</option></select>
                     <div class="ui-field-message"></div>
                   </div>
-                  <div class="demand-form-field span-3 field" id="createShippingCategoryField">
-                    <label>装运类别<span class="required">*</span></label>
-                    <details class="demand-multi-select" id="createShippingCategory" data-multi-select-name="shippingCategories">
-                      <summary><span class="demand-multi-select-value" data-multi-select-value data-placeholder="请选择装运类别">请选择装运类别</span><svg aria-hidden="true"><use href="#p-chevron"/></svg></summary>
-                      <div class="demand-multi-select-menu">
-                        <label class="demand-multi-select-option"><input type="checkbox" name="shippingCategories" value="散货">散货</label>
-                        <label class="demand-multi-select-option"><input type="checkbox" name="shippingCategories" value="集装箱">集装箱</label>
-                        <label class="demand-multi-select-option"><input type="checkbox" name="shippingCategories" value="件杂">件杂</label>
-                      </div>
-                    </details>
+                  <div class="demand-form-field field" id="createShippingCategoryField">
+                    <label for="createShippingCategories">装运类别<span class="required">*</span></label>
+                    <select id="createShippingCategories" name="shippingCategories" required><option value="">请选择装运类别</option><option>散货</option><option>集装箱</option><option>件杂</option></select>
                     <div class="ui-field-message"></div>
                   </div>
                 </div>
@@ -312,8 +298,8 @@
             <div class="demand-section-head"><h2 class="demand-section-title" id="bookingExtensionTitle"><svg><use href="#p-contract"/></svg>服务要求</h2><span class="status running">服务要求</span></div>
             <div class="demand-section-body">
               <div class="demand-readonly-grid">
-                <div class="demand-field span-3" id="staticTransportTypeField"><div class="demand-field-label">运输类型</div><div class="demand-readonly-value" id="staticServiceItemsValue"></div></div>
-                <div class="demand-field span-3" id="staticShippingCategoriesField"><div class="demand-field-label">装运类别</div><div class="demand-readonly-value" id="staticShippingCategoriesValue"></div></div>
+                <div class="demand-field" id="staticTransportTypeField"><div class="demand-field-label">运输类型</div><div class="demand-readonly-value" id="staticServiceItemsValue"></div></div>
+                <div class="demand-field" id="staticShippingCategoriesField"><div class="demand-field-label">装运类别</div><div class="demand-readonly-value" id="staticShippingCategoriesValue"></div></div>
               </div>
               <div id="staticWaterTransportFields" hidden>
                 <div class="demand-readonly-grid">
@@ -343,31 +329,13 @@
           </section>
 
 
-          <section class="demand-section" id="staticContractSection" aria-labelledby="contractConventionTitle">
-            <div class="demand-section-head"><h2 class="demand-section-title" id="contractConventionTitle"><svg><use href="#p-contract"/></svg>合同约定</h2><span class="demand-muted">来源直连，只读</span></div>
-            <div class="demand-section-body">
-              <div class="demand-readonly-grid">
-                <div class="demand-field"><div class="demand-field-label">签约方式</div><div class="demand-readonly-value" id="staticSigningMethodValue"></div></div>
-                <div class="demand-field"><div class="demand-field-label">合同正文类型</div><div class="demand-readonly-value" id="staticContractBodyTypeValue"></div></div>
-                <div class="demand-field"><div class="demand-field-label">是否自动正本回收</div><div class="demand-readonly-value" id="staticAutoOriginalRecoveryValue"></div></div>
-                <div class="demand-field"><div class="demand-field-label">贸易方式</div><div class="demand-readonly-value" id="staticTradeModeValue"></div></div>
-                <div class="demand-field"><div class="demand-field-label">贸易条款</div><div class="demand-readonly-value" id="staticTradeTermsValue"></div></div>
-              </div>
-            </div>
-          </section>
-
           <section class="demand-section" id="staticInsuranceSection" aria-labelledby="insuranceConventionTitle">
             <div class="demand-section-head"><h2 class="demand-section-title" id="insuranceConventionTitle"><svg><use href="#p-contract"/></svg>保险约定</h2><span class="demand-muted">来源直连，只读</span></div>
             <div class="demand-section-body">
               <div class="demand-readonly-grid">
                 <div class="demand-field"><div class="demand-field-label">是否免保险</div><div class="demand-readonly-value" id="staticInsuranceExemptValue"></div></div>
                 <div class="demand-field"><div class="demand-field-label">投保方</div><div class="demand-readonly-value" id="staticPolicyholderValue"></div></div>
-                <div class="demand-field"><div class="demand-field-label">投保方式</div><div class="demand-readonly-value" id="staticInsuranceMethodValue"></div></div>
-                <div class="demand-field"><div class="demand-field-label">保险公司</div><div class="demand-readonly-value" id="staticInsuranceCompanyValue"></div></div>
                 <div class="demand-field"><div class="demand-field-label">是否免赔</div><div class="demand-readonly-value" id="staticDeductibleValue"></div></div>
-                <div class="demand-field"><div class="demand-field-label">主险种类型</div><div class="demand-readonly-value" id="staticMainRiskValue"></div></div>
-                <div class="demand-field"><div class="demand-field-label">附加险类型</div><div class="demand-readonly-value" id="staticAdditionalRiskValue"></div></div>
-                <div class="demand-field" hidden><div class="demand-field-label">是否变更目的港投保</div><div class="demand-readonly-value" id="staticChangeDestinationInsuranceValue"></div></div>
               </div>
             </div>
           </section>

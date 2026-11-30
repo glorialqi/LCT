@@ -421,8 +421,8 @@
     ],
     businessDate: '2026-10-28',
     serviceScopes: ['运输', '仓储', '报关'],
-    serviceItems: ['水运'],
-    shippingCategories: ['件杂'],
+    serviceItems: '水运',
+    shippingCategories: '件杂',
     tradeTerms: 'FOB',
     origin: '青岛港',
     destination: '胡志明港',
@@ -454,22 +454,10 @@
       accountingGroup: '供应链物流综合核算组',
       salesmanCompany: '厦门建发物流有限公司',
     },
-    contract: {
-      signingMethod: 'E建签签约',
-      bodyType: '系统自动生成',
-      autoOriginalRecovery: '--',
-      tradeMode: '跨境',
-      tradeTerms: 'FOB'
-    },
     insurance: {
       exempt: '否',
       policyholder: '委托方（我司）',
-      method: '控制塔自动投保',
-      company: '中国太平洋财产保险股份有限公司',
-      deductible: '否',
-      mainRisk: '一切险',
-      additionalRisk: '战争险',
-      changeDestination: '否'
+      deductible: '否'
     },
     source: {
       type: '原始需求',
@@ -846,21 +834,10 @@
     setText('receiveOrgAccountingGroupValue', receivedOrg.accountingGroup);
     setText('receiveOrgCompanyValue', receivedOrg.salesmanCompany);
     setText('receiveOrgHint', demand.status === 'pending' ? '接收时录入' : '已由接收人录入');
-    const contract = demand.contract || {};
-    setText('staticSigningMethodValue', contract.signingMethod);
-    setText('staticContractBodyTypeValue', contract.bodyType);
-    setText('staticAutoOriginalRecoveryValue', contract.autoOriginalRecovery);
-    setText('staticTradeModeValue', contract.tradeMode);
-    setText('staticTradeTermsValue', contract.tradeTerms);
     const insurance = demand.insurance || {};
     setText('staticInsuranceExemptValue', insurance.exempt);
     setText('staticPolicyholderValue', insurance.policyholder);
-    setText('staticInsuranceMethodValue', insurance.method);
-    setText('staticInsuranceCompanyValue', insurance.company);
     setText('staticDeductibleValue', insurance.deductible);
-    setText('staticMainRiskValue', insurance.mainRisk);
-    setText('staticAdditionalRiskValue', insurance.additionalRisk);
-    setText('staticChangeDestinationInsuranceValue', insurance.changeDestination);
     setText('staticCustomerTypeValue', demand.customerType);
     setText('staticCustomerBusinessUnitValue', demand.customerBusinessUnit);
     setText('staticContactValue', demand.contactName);
@@ -875,9 +852,9 @@
     $('staticServiceScopeValue').innerHTML = tagMarkup(demand.serviceScopes);
 
     const hasTransport = (demand.serviceScopes || []).includes('运输');
-    const hasWaterTransport = hasTransport && (demand.serviceItems || []).includes('水运');
-    if ($('staticServiceItemsValue')) $('staticServiceItemsValue').innerHTML = hasTransport ? tagMarkup(demand.serviceItems) : '--';
-    if ($('staticShippingCategoriesValue')) $('staticShippingCategoriesValue').innerHTML = hasTransport ? tagMarkup(demand.shippingCategories) : '--';
+    const hasWaterTransport = hasTransport && demand.serviceItems === '水运';
+    setText('staticServiceItemsValue', hasTransport ? demand.serviceItems : '--');
+    setText('staticShippingCategoriesValue', hasTransport ? demand.shippingCategories : '--');
 
     const transport = demand.transportRequirement || {};
     setText('staticOriginPortValue', transport.originPort);
@@ -896,7 +873,7 @@
     setText('staticVesselCertificateValue', transport.vesselCertificateRequirement);
     setText('staticTransportVesselAgeValue', transport.vesselAgeRequirement);
     setText('staticCommissionRateValue', transport.commissionRate == null ? '--' : transport.commissionRate + '%');
-    const showWaterBulk = hasWaterTransport && (demand.shippingCategories || []).includes('件杂');
+    const showWaterBulk = hasWaterTransport && demand.shippingCategories === '件杂';
     if ($('staticBookingExtensionSection')) $('staticBookingExtensionSection').hidden = false;
     if ($('staticWaterTransportFields')) $('staticWaterTransportFields').hidden = !showWaterBulk;
 
@@ -1433,6 +1410,8 @@
       createDemandScene: demand.demandScene,
       createBusinessDate: demand.businessDate,
       createTradeTerms: demand.tradeTerms,
+      createServiceItems: demand.serviceItems,
+      createShippingCategories: demand.shippingCategories,
       createServiceRequirement: demand.serviceRequirement
     };
     Object.entries(values).forEach(([id, value]) => { if ($(id)) $(id).value = value || ''; });
@@ -1448,8 +1427,6 @@
     applyCreateOrgState();
     renderContactEmailRecipients(normalizedContactEmailRecipients());
     setCheckboxValues('serviceScopes', demand.serviceScopes);
-    setCheckboxValues('serviceItems', demand.serviceItems);
-    setCheckboxValues('shippingCategories', demand.shippingCategories);
     const booking = demand.booking || {};
     $('createBookingExtensionText').value = demand.source.type === '手工创建'
       ? (booking.text || '')
@@ -1607,8 +1584,8 @@
 
   function updateBookingSectionVisibility() {
     const transportScope = document.querySelector('input[name="serviceScopes"][value="运输"]')?.checked;
-    const waterTransport = transportScope && Boolean(document.querySelector('input[name="serviceItems"][value="水运"]')?.checked);
-    const pieceCargo = transportScope && Boolean(document.querySelector('input[name="shippingCategories"][value="件杂"]')?.checked);
+    const waterTransport = transportScope && $('createServiceItems')?.value === '水运';
+    const pieceCargo = transportScope && $('createShippingCategories')?.value === '件杂';
     const showWaterBulk = waterTransport && pieceCargo;
     if ($('createWaterTransportFields')) $('createWaterTransportFields').hidden = !showWaterBulk;
   }
@@ -1633,22 +1610,19 @@
   function updateTransportTypeVisibility() {
     const transportScope = document.querySelector('input[name="serviceScopes"][value="运输"]')?.checked;
     if (!transportScope) {
-      document.querySelectorAll('input[name="serviceItems"], input[name="shippingCategories"]').forEach((input) => { input.checked = false; });
-      updateBookingSectionVisibility();
+      if ($('createServiceItems')) $('createServiceItems').value = '';
+      if ($('createShippingCategories')) $('createShippingCategories').value = '';
     }
-    const waterTransport = transportScope && Boolean(document.querySelector('input[name="serviceItems"][value="水运"]')?.checked);
     ['createTransportTypeField', 'createShippingCategoryField'].forEach((id) => {
       if ($(id)) $(id).hidden = !transportScope;
     });
-    const pieceCargo = transportScope && Boolean(document.querySelector('input[name="shippingCategories"][value="件杂"]')?.checked);
+    const waterTransport = transportScope && $('createServiceItems')?.value === '水运';
+    const pieceCargo = transportScope && $('createShippingCategories')?.value === '件杂';
     const showWaterBulk = waterTransport && pieceCargo;
-    $('createWaterTransportFields').hidden = !showWaterBulk;
+    if ($('createWaterTransportFields')) $('createWaterTransportFields').hidden = !showWaterBulk;
     ['createOriginPort', 'createDestinationPort'].forEach((id) => {
       if ($(id)) $(id).required = showWaterBulk;
     });
-    updateMultiSelectSummary('serviceItems');
-    updateMultiSelectSummary('shippingCategories');
-    updateBookingSectionVisibility();
   }
 
   function readCreateForm() {
@@ -1671,8 +1645,8 @@
     demand.demandScene = form.elements.demandScene.value;
     demand.businessDate = form.elements.businessDate.value;
     demand.serviceScopes = Array.from(form.querySelectorAll('input[name="serviceScopes"]:checked')).map((input) => input.value);
-    demand.serviceItems = Array.from(form.querySelectorAll('input[name="serviceItems"]:checked')).map((input) => input.value);
-    demand.shippingCategories = Array.from(form.querySelectorAll('input[name="shippingCategories"]:checked')).map((input) => input.value);
+    demand.serviceItems = form.elements.serviceItems.value;
+    demand.shippingCategories = form.elements.shippingCategories.value;
     demand.tradeTerms = form.elements.tradeTerms.value;
     demand.serviceRequirement = form.elements.serviceRequirement.value.trim();
 
@@ -1749,8 +1723,8 @@
   function validateCreateGroups(form) {
     const serviceScopeValid = validateGroup('serviceScopes', '请选择至少一项服务范围');
     const transportRequired = form.querySelector('input[name="serviceScopes"][value="运输"]')?.checked;
-    const transportValid = !transportRequired || validateGroup('serviceItems', '请选择至少一项运输类型');
-    const shippingValid = !transportRequired || validateGroup('shippingCategories', '请选择至少一项装运类别');
+    const transportValid = !transportRequired || validateGroup('serviceItems', '请选择运输类型');
+    const shippingValid = !transportRequired || validateGroup('shippingCategories', '请选择装运类别');
     if (!serviceScopeValid || !transportValid || !shippingValid) {
       const first = form.querySelector('.is-invalid input, .is-invalid select');
       if (first) first.focus();
