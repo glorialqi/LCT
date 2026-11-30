@@ -71,6 +71,30 @@
         qty: productQuantities[lineIndex % productQuantities.length],
         unit: '吨'
       }));
+      const relatedOrderCount = progress === 'none' ? 0 : 1 + (index % 4);
+      const orderStatuses = [
+        { label: '已安排', tone: 'done' },
+        { label: '执行中', tone: 'running' },
+        { label: '已完成', tone: 'done' },
+        { label: '部分安排', tone: 'pending' }
+      ];
+      const orders = Array.from({ length: relatedOrderCount }, (_, orderIndex) => {
+        const orderStatus = orderStatuses[(index + orderIndex) % orderStatuses.length];
+        const line = lineItems[orderIndex % lineItems.length];
+        return {
+          id: 'FCO20261028' + String(41 + index * 4 + orderIndex).padStart(4, '0'),
+          status: orderStatus.label,
+          statusTone: orderStatus.tone,
+          contractNo: 'HT20261028' + String(101 + index * 4 + orderIndex).padStart(4, '0'),
+          contractVersion: 'V' + (1 + (orderIndex % 2)),
+          contractStatus: orderIndex === 0 ? '已生效' : '待签署',
+          productName: line.name,
+          productQty: Math.max(1, Math.round(line.qty / (orderIndex + 1))),
+          productUnit: line.unit,
+          logisticsNo: 'LD20261028' + String(201 + index * 4 + orderIndex).padStart(4, '0'),
+          delegationNo: 'FLST20261028' + String(301 + index * 4 + orderIndex).padStart(4, '0')
+        };
+      });
       return {
         demandNo,
         status,
@@ -90,7 +114,8 @@
         lineCount,
         lineItems,
         overLines: progress === 'over' ? 1 : 0,
-        orderCount: progress === 'none' ? 0 : 1 + (index % 4),
+        orderCount: orders.length,
+        orders,
         receivedAt: statusChanged ? '2026-10-' + day + ' ' + hour + ':' + minute : '--',
         updatedAt: status === 'completed' ? '2026-10-' + day + ' 17:' + minute : '2026-10-' + day + ' ' + hour + ':' + minute,
         createdDate: '2026-10-' + day
@@ -107,6 +132,7 @@
   const pagerSummary = document.getElementById('pagerSummary');
   const prevPageBtn = document.getElementById('prevPageBtn');
   const nextPageBtn = document.getElementById('nextPageBtn');
+  const relatedOrdersDrawer = document.getElementById('relatedOrdersDrawer');
   const relationDialog = document.getElementById('relationDialog');
   const resetQueryBtn = document.getElementById('resetQueryBtn');
   const submitQueryBtn = document.getElementById('submitQueryBtn');
@@ -182,6 +208,26 @@
     });
   }
 
+  function openRelatedOrdersDrawer(row) {
+    if (!relatedOrdersDrawer || !row) return;
+    const orders = Array.isArray(row.orders) ? row.orders : [];
+    const rows = orders.length
+      ? '<div class="demand-data-table-wrap demand-related-orders-table-wrap"><table class="demand-data-table demand-related-orders-table" aria-label="关联客户订单列表"><thead><tr><th>客户订单号 / 状态</th><th>客户合同</th><th>订单商品及数量</th><th>物流需求 / 物流委托</th></tr></thead><tbody>' +
+        orders.map((order) => '<tr data-related-order-id="' + ui.escapeHtml(order.id) + '">' +
+          '<td><div class="demand-order-identity-title"><strong class="demand-cell-link">' + ui.escapeHtml(order.id) + '</strong>' + ui.statusTag(order.status, order.statusTone) + '</div></td>' +
+          '<td><div class="demand-related-contract"><strong class="demand-cell-link">' + ui.escapeHtml(order.contractNo) + '</strong><span><span class="demand-version-chip">' + ui.escapeHtml(order.contractVersion) + '</span>' + ui.statusTag(order.contractStatus, order.contractStatus === '已生效' ? 'done' : 'pending') + '</span></div></td>' +
+          '<td><div class="demand-related-product"><strong>' + ui.escapeHtml(order.productName) + '</strong><span>' + ui.escapeHtml(order.productQty) + ' ' + ui.escapeHtml(order.productUnit) + '</span></div></td>' +
+          '<td><div class="demand-related-logistics"><span><b>物流需求</b>' + ui.escapeHtml(order.logisticsNo) + '</span><span><b>物流委托</b>' + ui.escapeHtml(order.delegationNo) + '</span></div></td>' +
+        '</tr>').join('') + '</tbody></table></div>'
+      : '<div class="demand-related-orders-empty"><svg aria-hidden="true"><use href="#p-order"/></svg><strong>暂无关联客户订单</strong><p>当前客户需求尚未生成客户订单。</p></div>';
+    relatedOrdersDrawer.innerHTML = '<div class="demand-logistics-drawer-shell demand-related-orders-shell">' +
+      '<div class="demand-dialog-head"><div><h2 id="relatedOrdersDrawerTitle">查看客户订单</h2><span class="demand-logistics-drawer-caption">客户需求单 ' + ui.escapeHtml(row.demandNo) + ' · 客户 ' + ui.escapeHtml(row.customer) + '</span></div>' +
+      '<button class="demand-dialog-close" type="button" data-related-orders-close aria-label="关闭"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>' +
+      '<div class="demand-related-orders-summary"><div class="demand-logistics-drawer-metric"><span>客户订单</span><strong>' + orders.length + '</strong><small>单</small></div><div class="demand-related-orders-statuses">' + orders.map((order) => ui.statusTag(order.status, order.statusTone)).join('') + '</div></div>' +
+      '<div class="demand-related-orders-body">' + rows + '</div></div>';
+    ui.openDialog(relatedOrdersDrawer);
+  }
+
   function renderRows() {
     const rows = filteredRows();
     const pageCount = Math.max(1, Math.ceil(rows.length / state.pageSize));
@@ -206,7 +252,7 @@
         '<td class="nowrap">' + ui.escapeHtml(row.contact) + '</td>' +
         '<td class="nowrap">' + ui.escapeHtml(row.receivedAt) + '</td>' +
         '<td class="nowrap">' + ui.escapeHtml(row.updatedAt) + '</td>' +
-        '<td class="sticky-action"><a class="btn link" href="' + detailUrl(row.demandNo, row.status) + '">查看</a></td>' +
+        '<td class="sticky-action"><div class="demand-list-row-actions"><a class="btn link" href="' + detailUrl(row.demandNo, row.status) + '">查看</a><button class="btn link" type="button" data-view-customer-orders="' + ui.escapeHtml(row.demandNo) + '"' + (row.orderCount ? '' : ' disabled title="暂无关联客户订单"') + '>查看客户订单</button></div></td>' +
       '</tr>';
     }).join('');
 
@@ -517,6 +563,14 @@
     });
   }
 
+  body.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-view-customer-orders]');
+    if (!button) return;
+    openRelatedOrdersDrawer(state.rows.find((row) => row.demandNo === button.dataset.viewCustomerOrders));
+  });
+  if (relatedOrdersDrawer) relatedOrdersDrawer.addEventListener('click', (event) => {
+    if (event.target === relatedOrdersDrawer || event.target.closest('[data-related-orders-close]')) ui.closeDialog(relatedOrdersDrawer);
+  });
   body.addEventListener('dblclick', (event) => {
     if (event.target.closest('a, button, input, label')) return;
     const row = event.target.closest('tr[data-demand-no]');

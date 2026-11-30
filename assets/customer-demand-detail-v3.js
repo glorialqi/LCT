@@ -661,16 +661,18 @@
       ];
     } else if (requestedStatus === 'completed') {
       demand.status = 'completed';
-      demand.currentVersion = 'V4';
       demand.orders = ordersTemplate;
-      const v4 = versionsTemplate.find((version) => version.version === 'V4');
-      v4.status = 'received';
-      v4.handledBy = '苏丽蓉';
-      v4.effectiveAt = '2026-10-29 10:05';
-      demand.pickupDate = v4.snapshot.pickupDate;
-      demand.lines.forEach((line) => {
-        line.required = Number(v4.snapshot.quantities[line.id] || line.required);
-      });
+      const completedVersion = versionsTemplate.find((version) => version.version === 'V4') || versionsTemplate[versionsTemplate.length - 1];
+      demand.currentVersion = completedVersion ? completedVersion.version : 'V3';
+      if (completedVersion) {
+        completedVersion.status = 'received';
+        completedVersion.handledBy = '苏丽蓉';
+        completedVersion.effectiveAt = '2026-10-29 10:05';
+        demand.pickupDate = completedVersion.snapshot.pickupDate;
+        demand.lines.forEach((line) => {
+          line.required = Number(completedVersion.snapshot.quantities[line.id] || line.required);
+        });
+      }
       demand.versions = versionsTemplate;
       demand.timeline = demand.timeline.filter((item) => item.title !== 'V4 待接收');
       demand.timeline.push({ time: '2026-10-29 10:05', title: 'V4 已接收', text: '苏丽蓉接收 V4，版本即时生效。' });
@@ -949,7 +951,7 @@
     document.title = '客户需求单详情 · ' + statusLabels[demand.status];
 
     const state = demand.status;
-    ['saveCreatedBtn', 'submitCreatedBtn', 'deleteCreatedBtn', 'rejectPendingBtn', 'receivePendingBtn', 'startCustomerOrderBtn', 'modifyBtn', 'historyBtn', 'moreActionWrap', 'moreBtn'].forEach((id) => {
+    ['saveCreatedBtn', 'submitCreatedBtn', 'deleteCreatedBtn', 'rejectPendingBtn', 'receivePendingBtn', 'startCustomerOrderBtn', 'modifyBtn', 'historyBtn', 'viewCustomerOrdersBtn', 'moreActionWrap', 'moreBtn'].forEach((id) => {
       if ($(id)) $(id).hidden = true;
     });
     if ($('moreMenu')) $('moreMenu').hidden = true;
@@ -972,6 +974,10 @@
         $('completeDemandBtn').disabled = false;
         $('completeDemandBtn').title = '';
       }
+    }
+
+    if (state !== 'created' && demand.orders.length && $('viewCustomerOrdersBtn')) {
+      $('viewCustomerOrdersBtn').hidden = false;
     }
 
     if (state !== 'created' && demand.versions.length > 1 && $('historyBtn')) {
@@ -1122,6 +1128,33 @@
     } catch (error) {
       // Navigation still works with the page's built-in fallback data.
     }
+  }
+
+  function relatedOrdersStatusSummary(orders) {
+    const groups = new Map();
+    orders.forEach((order) => {
+      const label = order.status || '未知状态';
+      if (!groups.has(label)) groups.set(label, { label, tone: order.statusTone || 'pending', count: 0 });
+      groups.get(label).count += 1;
+    });
+    return Array.from(groups.values()).map((group) => statusTag(group.label + ' ' + group.count, group.tone)).join('');
+  }
+
+  function openRelatedOrdersDrawer() {
+    const drawer = $('relatedOrdersDrawer');
+    if (!drawer) return;
+    const orders = Array.isArray(demand.orders) ? demand.orders : [];
+    const rows = orders.length
+      ? '<div class="demand-data-table-wrap demand-related-orders-table-wrap"><table class="demand-data-table demand-order-table demand-related-orders-table" aria-label="关联客户订单列表"><thead><tr><th>客户订单 / 客户合同</th><th>订单商品及数量</th><th>物流需求 / 物流委托</th></tr></thead><tbody>' +
+        orders.map((order) => '<tr data-related-order-id="' + esc(order.id) + '"><td>' + orderPrimaryMarkup(order) + '</td><td>' + orderProductsMarkup(order) + '</td><td class="demand-order-chain-cell">' + logisticsSummaryMarkup(order) + '</td></tr>').join('') +
+        '</tbody></table></div>'
+      : '<div class="demand-related-orders-empty"><svg aria-hidden="true"><use href="#p-order"/></svg><strong>暂无关联客户订单</strong><p>当前客户需求尚未生成客户订单。</p></div>';
+    drawer.innerHTML = '<div class="demand-logistics-drawer-shell demand-related-orders-shell">' +
+      '<div class="demand-dialog-head"><div><h2 id="relatedOrdersDrawerTitle">查看客户订单</h2><span class="demand-logistics-drawer-caption">客户需求单 ' + esc(demand.no) + ' · 客户 ' + esc(demand.customer) + '</span></div>' +
+      '<button class="demand-dialog-close" type="button" data-related-orders-close aria-label="关闭"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>' +
+      '<div class="demand-related-orders-summary"><div class="demand-logistics-drawer-metric"><span>客户订单</span><strong>' + orders.length + '</strong><small>单</small></div><div class="demand-related-orders-statuses">' + relatedOrdersStatusSummary(orders) + '</div></div>' +
+      '<div class="demand-related-orders-body">' + rows + '</div></div>';
+    ui.openDialog(drawer);
   }
 
   function renderOrderList() {
@@ -1279,9 +1312,6 @@
     renderDemandInfoValues();
     renderSystemInfo();
     renderOverviewLines();
-    renderProgress();
-    renderOrderList();
-    renderFinance();
     renderVersions();
     renderTimeline();
     syncCreateSections();
@@ -2141,7 +2171,6 @@
         demand.timeline.push({ time: nowText(), title: '客户需求已关闭', text: '苏丽蓉关闭客户需求：' + reason.value.trim() });
         UIState.setButtonLoading(submitBtn, false);
         renderAll();
-        activateTab('overview');
         ui.showToast('客户需求已关闭', 'success');
       }
     });
@@ -2477,7 +2506,6 @@
   }
 
   function bindEvents() {
-    bindTabs();
     if ($('saveCreatedBtn')) $('saveCreatedBtn').addEventListener('click', () => saveCreateDraft(false, false));
     if ($('submitCreatedBtn')) $('submitCreatedBtn').addEventListener('click', () => submitCreatedDemand('submit'));
     if ($('deleteCreatedBtn')) $('deleteCreatedBtn').addEventListener('click', deleteDraftDemand);
@@ -2494,6 +2522,10 @@
     if ($('startCustomerOrderBtn')) $('startCustomerOrderBtn').addEventListener('click', openCreateOrder);
     if ($('modifyBtn')) $('modifyBtn').addEventListener('click', maintainVersion);
     if ($('historyBtn')) $('historyBtn').addEventListener('click', openHistory);
+    if ($('viewCustomerOrdersBtn')) $('viewCustomerOrdersBtn').addEventListener('click', openRelatedOrdersDrawer);
+    if ($('relatedOrdersDrawer')) $('relatedOrdersDrawer').addEventListener('click', (event) => {
+      if (event.target === $('relatedOrdersDrawer') || event.target.closest('[data-related-orders-close]')) ui.closeDialog($('relatedOrdersDrawer'));
+    });
     if ($('completeDemandBtn')) $('completeDemandBtn').addEventListener('click', completeDemand);
     if ($('exportDemandBtn')) $('exportDemandBtn').addEventListener('click', exportDemand);
     if ($('moreBtn')) $('moreBtn').addEventListener('click', (event) => {
@@ -2647,7 +2679,7 @@
     });
 
 
-    $('orderListBody').addEventListener('click', (event) => {
+    if ($('orderListBody')) $('orderListBody').addEventListener('click', (event) => {
       const feedbackLink = event.target.closest('[data-order-feedback]');
       if (feedbackLink) {
         const order = demand.orders.find((item) => item.id === feedbackLink.dataset.orderFeedback);
@@ -2709,7 +2741,6 @@
     });
     bindEvents();
     renderAll();
-    activateTab('overview');
     setTimeout(() => ui.notifyParent('customer-demand-detail', 'detail'), 0);
   }
 

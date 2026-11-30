@@ -82,6 +82,7 @@
             <button class="btn primary" id="startCustomerOrderBtn" type="button" hidden>发起客户订单</button>
             <button class="btn outline-primary" id="modifyBtn" type="button" hidden>版本维护</button>
             <button class="btn" id="historyBtn" type="button" hidden>历史版本</button>
+            <button class="btn" id="viewCustomerOrdersBtn" type="button" hidden>查看客户订单</button>
             <div class="demand-menu-wrap" id="moreActionWrap" hidden>
               <button class="btn" id="moreBtn" type="button" aria-haspopup="menu" aria-expanded="false">更多</button>
               <div class="demand-menu" id="moreMenu" role="menu" hidden>
@@ -92,15 +93,7 @@
           </div>
         </section>
 
-        <div class="demand-tabs-card">
-          <div class="status-tabs" role="tablist" aria-label="客户需求详情页签">
-            <button class="ct-business-tab active" id="overviewTab" type="button" role="tab" aria-selected="true" aria-controls="overviewPanel" tabindex="0">需求信息</button>
-            <button class="ct-business-tab" id="ordersTab" type="button" role="tab" aria-selected="false" aria-controls="ordersPanel" tabindex="-1">订单与合同</button>
-            <button class="ct-business-tab" id="financeTab" type="button" role="tab" aria-selected="false" aria-controls="financePanel" tabindex="-1">费用与结算</button>
-          </div>
-        </div>
-
-        <div id="overviewPanel" class="demand-tab-panel" role="tabpanel" aria-labelledby="overviewTab">
+        <div id="overviewPanel" class="demand-overview-panel">
           <form id="createDemandForm" novalidate hidden>
             <div data-ui-form-alert hidden></div>
             <datalist id="productNameOptions">
@@ -404,84 +397,17 @@
           </section>
         </div>
 
-        <div id="ordersPanel" class="demand-tab-panel" role="tabpanel" aria-labelledby="ordersTab" hidden>
-          <section class="demand-section" aria-labelledby="progressTitle">
-            <div class="demand-section-head"><h2 class="demand-section-title" id="progressTitle"><svg><use href="#p-order"/></svg>需求核销进度</h2><span class="status pending">允许超量，仅提示</span></div>
-            <div class="demand-section-body">
-
-              <div class="demand-data-table-wrap">
-                <table class="demand-data-table" aria-label="客户需求核销进度">
-                  <thead><tr><th>行号</th><th>商品/服务名称</th><th>单位</th><th class="num">需求数量</th><th class="num">已安排数量</th><th class="num">剩余可安排</th><th class="num">超出数量</th><th>核销状态</th></tr></thead>
-                  <tbody id="progressLineBody"></tbody>
-                </table>
-              </div>
-            </div>
-          </section>
-
-          <section class="demand-section demand-order-overview-section" aria-labelledby="ordersTitle">
-            <div class="demand-section-head">
-              <h2 class="demand-section-title" id="ordersTitle"><svg><use href="#p-order"/></svg>客户订单清单 <small id="orderCountLabel"></small></h2>
-              <span class="demand-muted">1 个客户需求 → N 个客户订单</span>
-            </div>
-            <div class="demand-section-body">
-
-              <div class="demand-data-table-wrap ui-table-state-host" id="orderTableHost">
-                <table class="demand-data-table demand-order-table" aria-label="客户订单、客户合同、订单商品与物流履约关联">
-                  <thead><tr><th>客户订单 / 客户合同</th><th>订单商品及数量</th><th>物流需求 / 物流委托</th><th>操作</th></tr></thead>
-                  <tbody id="orderListBody"></tbody>
-                </table>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <div id="financePanel" class="demand-tab-panel" role="tabpanel" aria-labelledby="financeTab" hidden>
-          <section class="finance-reference-section" aria-labelledby="executionReceivableTitle">
-            <div class="finance-reference-head">
-              <h2 id="executionReceivableTitle"><span class="finance-reference-dot" aria-hidden="true"></span>执行预估应收</h2>
-            </div>
-            <div class="finance-reference-table-wrap ui-table-state-host" id="executionReceivableTableHost">
-              <table class="finance-reference-table" aria-label="执行预估应收">
-                <thead><tr><th>费用科目</th><th>结算对象</th><th class="num">税率（%）</th><th>PP/CC</th><th class="num">计费单价</th><th>计费币种</th><th class="num">计费数量</th><th>计费单位</th><th>柜型</th><th class="num">原币金额</th><th class="num">汇率</th><th class="num">本位币金额</th><th>备注</th><th>客户</th><th>客户订单号</th><th>对账单号</th><th class="num">待结算金额</th><th>开票状态</th><th>收款状态</th><th>操作</th></tr></thead>
-                <tbody id="executionReceivableBody"></tbody>
-              </table>
-            </div>
-          </section>
-
-          <section class="finance-reference-section" aria-labelledby="executionPayableTitle">
-            <div class="finance-reference-head">
-              <h2 id="executionPayableTitle"><span class="finance-reference-dot" aria-hidden="true"></span>执行预估应付</h2>
-            </div>
-            <div class="finance-reference-table-wrap ui-table-state-host" id="executionPayableTableHost">
-              <table class="finance-reference-table" aria-label="执行预估应付">
-                <thead><tr><th>费用科目</th><th>结算对象</th><th class="num">税率（%）</th><th>PP/CC</th><th class="num">计费单价</th><th>计费币种</th><th class="num">计费数量</th><th>计费单位</th><th>柜型</th><th class="num">原币金额</th><th class="num">汇率</th><th class="num">本位币金额</th><th>备注</th><th>客户</th><th>客户订单号</th><th>对账单号</th><th class="num">待结算金额</th><th>开票状态</th><th>付款状态</th><th>操作</th></tr></thead>
-                <tbody id="executionPayableBody"></tbody>
-              </table>
-            </div>
-          </section>
-
-          <section class="finance-reference-section finance-profit-section" aria-labelledby="profitSummaryTitle">
-            <div class="finance-reference-head">
-              <h2 id="profitSummaryTitle"><span class="finance-reference-dot" aria-hidden="true"></span>利润统计</h2>
-            </div>
-            <div class="finance-reference-table-wrap" id="profitSummaryTableHost">
-              <table class="finance-reference-table finance-profit-table" aria-label="利润统计">
-                <thead><tr><th>币种</th><th class="num">执行预估应收</th><th class="num">执行预估应付</th><th class="num">执行利润</th></tr></thead>
-                <tbody id="profitSummaryBody"></tbody>
-              </table>
-            </div>
-          </section>
-        </div>
       </main>
     </section>
   </div>
 
   <dialog class="demand-dialog" id="actionDialog" aria-labelledby="actionDialogTitle"></dialog>
   <dialog class="demand-dialog demand-logistics-drawer" id="logisticsDrawer" aria-labelledby="logisticsDrawerTitle"></dialog>
+  <dialog class="demand-dialog demand-logistics-drawer demand-related-orders-drawer" id="relatedOrdersDrawer" aria-labelledby="relatedOrdersDrawerTitle"></dialog>
   <div class="demand-toast" id="demandToast" role="status" aria-live="polite"></div>
   <script src="../assets/ui-state.js"></script>
   <script src="../assets/component-system.js"></script>
   <script src="../assets/customer-demand-common.js"></script>
-  <script src="../assets/customer-demand-detail-v3.js"></script>
+  <script src="../assets/customer-demand-detail-v3.js?v=20261130a"></script>
 </body>
 </html>

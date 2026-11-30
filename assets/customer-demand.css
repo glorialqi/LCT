@@ -3730,3 +3730,134 @@ html.demand-embedded .demand-content {
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+
+
+/* Customer demand related-order drawer shared by list and detail pages. */
+.demand-list-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.demand-related-orders-drawer {
+  width: min(1280px, 94vw);
+}
+
+.demand-related-orders-summary {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--ui-line-soft);
+  background: var(--ui-surface);
+}
+
+.demand-related-orders-summary .demand-logistics-drawer-metric {
+  min-width: auto;
+}
+
+.demand-related-orders-summary .demand-logistics-drawer-metric small {
+  color: var(--ui-muted);
+  font-size: 11px;
+}
+
+.demand-related-orders-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.demand-related-orders-body {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding: 18px;
+  background: var(--ui-bg);
+}
+
+.demand-related-orders-table-wrap {
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+
+.demand-related-orders-table {
+  min-width: 1040px;
+}
+
+.demand-related-contract,
+.demand-related-product,
+.demand-related-logistics {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.demand-related-contract > span,
+.demand-related-logistics > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.demand-related-product > span {
+  color: var(--ui-muted);
+  font-size: 11px;
+}
+
+.demand-related-logistics b {
+  margin-right: 5px;
+  color: var(--ui-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.demand-related-orders-empty {
+  display: flex;
+  min-height: 360px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px dashed var(--ui-line);
+  border-radius: var(--ui-radius-lg);
+  color: var(--ui-muted);
+  background: var(--ui-surface);
+  text-align: center;
+}
+
+.demand-related-orders-empty svg {
+  width: 38px;
+  height: 38px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+.demand-related-orders-empty strong {
+  color: var(--ui-text-secondary);
+  font-size: 14px;
+}
+
+.demand-related-orders-empty p {
+  margin: 0;
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .demand-related-orders-drawer {
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+  }
+
+  .demand-related-orders-body {
+    padding: 12px;
+  }
+}
