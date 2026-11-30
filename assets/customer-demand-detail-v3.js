@@ -842,9 +842,8 @@
     setText('staticCustomerBusinessUnitValue', demand.customerBusinessUnit);
     setText('staticContactValue', demand.contactName);
     setText('staticPhoneValue', demand.contactPhone);
-    const contactRecipients = Array.isArray(demand.contactEmailRecipients) && demand.contactEmailRecipients.length
-      ? demand.contactEmailRecipients
-      : (demand.contactEmail ? [{ name: demand.contactName, email: demand.contactEmail }] : []);
+    setText('staticContactEmailValue', demand.contactEmail);
+    const contactRecipients = Array.isArray(demand.contactEmailRecipients) ? demand.contactEmailRecipients : [];
     $('staticEmailValue').innerHTML = contactEmailRecipientsMarkup(contactRecipients);
     setText('staticDemandSceneValue', demand.demandScene);
     setText('staticBusinessDateValue', demand.businessDate);
@@ -1359,8 +1358,7 @@
   }
 
   function normalizedContactEmailRecipients() {
-    if (Array.isArray(demand.contactEmailRecipients) && demand.contactEmailRecipients.length) return demand.contactEmailRecipients;
-    return demand.contactEmail ? [{ name: demand.contactName, email: demand.contactEmail }] : [];
+    return Array.isArray(demand.contactEmailRecipients) ? demand.contactEmailRecipients : [];
   }
 
   function contactEmailRecipientsMarkup(recipients) {
@@ -1408,6 +1406,7 @@
       createCustomerBusinessUnit: demand.customerBusinessUnit,
       createContact: demand.contactName,
       createPhone: demand.contactPhone,
+      createContactEmail: demand.contactEmail,
       createDemandScene: demand.demandScene,
       createBusinessDate: demand.businessDate,
       createTradeTerms: demand.tradeTerms,
@@ -1640,8 +1639,8 @@
     demand.customerBusinessUnit = form.elements.customerBusinessUnit.value;
     demand.contactName = form.elements.contact.value.trim();
     demand.contactPhone = form.elements.phone.value.trim();
+    demand.contactEmail = form.elements.contactEmail.value.trim();
     demand.contactEmailRecipients = readContactEmailRecipients();
-    demand.contactEmail = demand.contactEmailRecipients[0]?.email || '';
     demand.demandScene = form.elements.demandScene.value;
     demand.businessDate = form.elements.businessDate.value;
     demand.serviceScopes = Array.from(form.querySelectorAll('input[name="serviceScopes"]:checked')).map((input) => input.value);
@@ -2576,7 +2575,6 @@
         }
         recipients.push({ name, email });
         demand.contactEmailRecipients = recipients;
-        demand.contactEmail = recipients[0]?.email || '';
         renderContactEmailRecipients(recipients);
         setEmailPopoverOpen(false);
         $('addEmailRecipientBtn').focus();
@@ -2599,7 +2597,6 @@
         const recipients = normalizedContactEmailRecipients().slice();
         recipients.splice(index, 1);
         demand.contactEmailRecipients = recipients;
-        demand.contactEmail = recipients[0]?.email || '';
         renderContactEmailRecipients(recipients);
       });
     }
