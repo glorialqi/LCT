@@ -1518,11 +1518,11 @@
       const orderActionSequences = {
         draft: ['saveDraftBtn', 'submitOrderBtn', 'submitFillLogisticsBtn', 'submitAutoTaskBtn', 'deleteOrderBtn', 'viewContractBtn', 'attachmentBtn', 'historyVersionBtn', 'approvalProgressBtn'],
         review: ['viewContractBtn', 'attachmentBtn', 'historyVersionBtn', 'approvalProgressBtn'],
-        pendingConfirm: ['versionMaintenanceBtn', 'attachmentBtn', 'historyVersionBtn', 'approvalProgressBtn'],
-        confirmedFulfillment: ['attachmentBtn', 'versionMaintenanceBtn', 'historyVersionBtn', 'approvalProgressBtn', 'completeOrderBtn', 'cancelOrderBtn'],
-        fulfillment: ['attachmentBtn', 'versionMaintenanceBtn', 'historyVersionBtn', 'approvalProgressBtn', 'completeOrderBtn', 'cancelOrderBtn'],
-        completed: ['cancelCompleteBtn', 'attachmentBtn', 'historyVersionBtn', 'approvalProgressBtn'],
-        cancelled: ['attachmentBtn', 'historyVersionBtn', 'approvalProgressBtn']
+        pendingConfirm: ['viewContractBtn', 'versionMaintenanceBtn', 'attachmentBtn', 'historyVersionBtn', 'approvalProgressBtn'],
+        confirmedFulfillment: ['viewContractBtn', 'attachmentBtn', 'versionMaintenanceBtn', 'historyVersionBtn', 'approvalProgressBtn', 'completeOrderBtn', 'cancelOrderBtn'],
+        fulfillment: ['viewContractBtn', 'attachmentBtn', 'versionMaintenanceBtn', 'historyVersionBtn', 'approvalProgressBtn', 'completeOrderBtn', 'cancelOrderBtn'],
+        completed: ['viewContractBtn', 'cancelCompleteBtn', 'attachmentBtn', 'historyVersionBtn', 'approvalProgressBtn'],
+        cancelled: ['viewContractBtn', 'attachmentBtn', 'historyVersionBtn', 'approvalProgressBtn']
       };
       const secondaryActionIds = new Set(['attachmentBtn', 'versionMaintenanceBtn', 'historyVersionBtn', 'approvalProgressBtn']);
       const moreMenuHost = document.getElementById('detailMoreMenu');
