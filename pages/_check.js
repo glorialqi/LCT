@@ -4458,4 +4458,3 @@
       initRiskPopoverInteractions();
       renderWorkbenchTable();
     };
-  

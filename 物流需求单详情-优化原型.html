@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>需求详情【FLR202609280002】 - 优化原型</title>
+  <style>
+    :root{--blue:#1677ff;--blue-dark:#0958d9;--blue-soft:#eef5ff;--ink:#1f2937;--muted:#64748b;--line:#e5e7eb;--line-soft:#eef1f4;--bg:#f5f7fa;--white:#fff;--success:#16a34a;--warn:#d97706;--danger:#dc2626;--radius:8px;--shadow:0 1px 2px rgba(15,23,42,.04),0 7px 20px rgba(15,23,42,.035)}
+    *{box-sizing:border-box}html,body{height:100%}body{margin:0;overflow:hidden;color:var(--ink);background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:13px;-webkit-font-smoothing:antialiased}
+    button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.48}
+    input,select,textarea{width:100%;color:var(--ink);background:#fff;border:1px solid #d8dee7;border-radius:6px;outline:none;transition:border-color .16s,box-shadow .16s}input,select{height:36px;padding:0 10px}textarea{min-height:74px;padding:9px 10px;resize:vertical}
+    input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(22,119,255,.09)}input[readonly],select:disabled,textarea[readonly]{color:#475569;background:#f8fafc}
+    .icon{width:16px;height:16px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.icon-sprite{position:absolute;width:0;height:0;overflow:hidden}.app-shell{min-height:100vh}
+    .sidebar{position:fixed;inset:0 auto 0 0;z-index:40;width:220px;display:flex;flex-direction:column;background:#fff;border-right:1px solid var(--line)}
+    .brand{height:68px;display:flex;align-items:center;gap:10px;padding:0 18px;border-bottom:1px solid var(--line-soft)}.brand-mark{width:34px;height:34px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#1677ff,#0958d9);border-radius:7px;box-shadow:0 4px 12px rgba(22,119,255,.22)}.brand-mark .icon{width:20px;height:20px}.brand-copy strong{display:block;font-size:14px;font-weight:700;line-height:1.2}.brand-copy span{display:block;margin-top:3px;color:#94a3b8;font-size:9px;letter-spacing:.08em}
+    .sidebar-scroll{flex:1;overflow:auto;padding:14px 10px 16px}.nav-group+.nav-group{margin-top:12px}.nav-group-title,.nav-item{width:100%;display:flex;align-items:center;gap:9px;color:#334155;text-align:left;border:0;background:transparent}.nav-group-title{height:34px;padding:0 9px;color:#6b7280;font-size:12px;font-weight:700}.nav-group-title .icon{color:#475569}.nav-group-title .chevron{margin-left:auto;width:13px;height:13px;color:#94a3b8}.nav-item{position:relative;height:35px;padding:0 10px 0 20px;border-radius:6px;font-size:12px;color:#475569}.nav-item:hover{background:#f8fafc;color:#0f172a}.nav-item.active{color:var(--blue);background:var(--blue-soft);font-weight:600}.nav-item.active:before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--blue)}.nav-item .icon{width:14px;height:14px}.sidebar-foot{padding:12px;border-top:1px solid var(--line-soft)}.external-action{width:100%;height:34px;border:1px solid #d9e0e8;border-radius:6px;color:#475569;background:#fff}.external-action:hover{color:var(--blue);border-color:#91caff}
+    .main{height:100vh;margin-left:220px;padding:16px}.page-card{height:100%;display:flex;flex-direction:column;min-width:0;background:#fff;border:1px solid #e1e6ec;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+    .page-head{min-height:68px;display:flex;align-items:center;gap:18px;padding:0 18px;border-bottom:1px solid var(--line-soft)}.page-title-row{display:flex;align-items:center;gap:10px;min-width:0}.page-title-row h1{margin:0;color:#0f172a;font-size:17px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}.status-pill,.tag{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:5px;font-size:11px;font-weight:600;white-space:nowrap}.status-pill:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}.status-running{color:#1677ff;background:#edf5ff;border:1px solid #bae0ff}.status-draft{color:#64748b;background:#f8fafc;border:1px solid #e2e8f0}.status-success{color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0}.status-warn{color:#b45309;background:#fffbeb;border:1px solid #fde68a}.page-head-spacer{flex:1;min-width:12px}
+    .header-tabs{display:inline-flex;align-items:center;gap:3px;padding:3px;background:#f4f6f8;border:1px solid #edf0f3;border-radius:7px}.tab-button{height:30px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:#64748b;background:transparent;border:0;border-radius:5px;font-size:12px;font-weight:600;white-space:nowrap}.tab-button.active{color:var(--blue);background:#fff;box-shadow:0 1px 4px rgba(15,23,42,.09)}.tab-count{color:#94a3b8;font-weight:500}.tab-button.active .tab-count{color:var(--blue)}.page-actions{display:flex;align-items:center;gap:8px}
+    .btn{height:32px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #d8dee7;border-radius:6px;color:#334155;background:#fff;font-size:12px;font-weight:500;white-space:nowrap;transition:.16s ease}.btn:hover{color:var(--blue);border-color:#91caff;background:#fbfdff}.btn-primary{color:#fff;background:var(--blue);border-color:var(--blue)}.btn-primary:hover{color:#fff;background:var(--blue-dark);border-color:var(--blue-dark)}.btn-danger{color:#dc2626;border-color:#fca5a5;background:#fff}.btn-danger:hover{color:#b91c1c;border-color:#f87171;background:#fff7f7}.btn-text{height:24px;padding:0 2px;border:0;color:var(--blue);background:transparent}.btn-text:hover{color:var(--blue-dark);background:transparent}.btn-text.danger{color:#dc2626}.btn-ghost{border-color:transparent;background:transparent}.btn-sm{height:28px;padding:0 9px;font-size:11px}.icon-button{width:30px;height:30px;padding:0;display:inline-grid;place-items:center;color:#64748b;background:transparent;border:1px solid transparent;border-radius:5px}.icon-button:hover{color:var(--blue);background:#f8fbff;border-color:#d6e9ff}
+    .content-pane{flex:1;min-height:0;overflow:auto;display:none;padding:14px}.content-pane.active{display:block}
+    .card{background:#fff;border:1px solid #e6eaf0;border-radius:7px;overflow:hidden}.card+.card{margin-top:14px}.card-head{min-height:50px;display:flex;align-items:center;gap:9px;padding:0 15px;border-bottom:1px solid var(--line-soft)}.collapse-toggle{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0;color:#1e293b;text-align:left;background:transparent;border:0;font-size:13px;font-weight:700}.collapse-toggle .icon{transition:transform .18s;color:#94a3b8}.card.collapsed .collapse-toggle .icon{transform:rotate(-90deg)}.card.collapsed .card-body{display:none}.card-actions{display:flex;align-items:center;gap:7px}.card-body{padding:15px}
+    .form-grid{display:grid;gap:12px 16px}.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.form-field{min-width:0}.form-field.span-2{grid-column:span 2}.form-field.span-all{grid-column:1/-1}.form-label{display:block;margin-bottom:6px;color:#64748b;font-size:11px;font-weight:500;line-height:1.3}.required{color:#ef4444;margin-left:2px}.form-field input,.form-field select,.form-field textarea{font-size:12px}.field-value{min-height:36px;display:flex;align-items:center;padding:0 10px;border:1px solid #edf0f3;border-radius:6px;color:#334155;background:#f8fafc;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.field-value.multiline{min-height:54px;align-items:flex-start;padding-top:9px;white-space:normal}.muted{color:var(--muted)}.subtle{color:#94a3b8;font-size:11px}
+    .table-wrap{width:100%;overflow:auto;border:1px solid #e8edf2;border-radius:6px;background:#fff}.data-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}.data-table th,.data-table td{height:42px;padding:8px 10px;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}.data-table th{position:sticky;top:0;z-index:2;height:40px;color:#64748b;background:#f8fafc;font-weight:600}.data-table tbody tr:last-child td{border-bottom:0}.data-table tbody tr:hover td{background:#fbfdff}.data-table .sticky-left{position:sticky;left:0;z-index:1;background:inherit;box-shadow:6px 0 8px -10px rgba(15,23,42,.5)}.data-table th.sticky-left{z-index:4;background:#f8fafc}.data-table .sticky-right{position:sticky;right:0;z-index:1;background:inherit;box-shadow:-6px 0 8px -10px rgba(15,23,42,.5)}.data-table th.sticky-right{z-index:4;background:#f8fafc}.checkbox{width:14px;height:14px;accent-color:var(--blue)}.cell-main{display:block;font-weight:600;color:#334155}.cell-sub{display:block;margin-top:3px;color:#94a3b8;font-size:10px}.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;line-height:1.35}.row-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;white-space:nowrap}
+    .service-table{min-width:1160px}.cargo-detail-table{min-width:2380px}.fee-detail-table{min-width:2140px}.service-table col.c-check{width:38px}.service-table col.c-id{width:130px}.service-table col.c-source{width:90px}.service-table col.c-category{width:84px}.service-table col.c-service{width:74px}.service-table col.c-scene{width:92px}.service-table col.c-content{width:210px}.service-table col.c-goods{width:160px}.service-table col.c-actions{width:340px}.service-row-selected td{background:#f5f9ff!important}.selection-bar{display:flex;align-items:center;gap:10px;min-height:34px;margin-bottom:10px;padding:0 10px;color:#64748b;background:#f8fafc;border:1px solid #edf0f3;border-radius:5px;font-size:11px}.selection-bar strong{color:var(--blue)}.empty-state{padding:34px 16px;color:#94a3b8;text-align:center}
+    .arrangement-pane{padding:0!important;overflow:hidden!important}.arrangement-layout{height:100%;display:grid;grid-template-columns:238px minmax(0,1fr);min-height:0}.tree-panel{min-height:0;display:flex;flex-direction:column;background:#fbfcfe;border-right:1px solid var(--line-soft)}.tree-head{height:48px;display:flex;align-items:center;gap:7px;padding:0 13px;border-bottom:1px solid var(--line-soft);font-size:12px;font-weight:700}.tree-head:before{content:"";width:3px;height:14px;border-radius:2px;background:var(--blue)}.tree-scroll{flex:1;overflow:auto;padding:9px}.tree-node{width:100%;display:flex;align-items:flex-start;gap:7px;padding:8px;margin-bottom:3px;color:#475569;text-align:left;background:transparent;border:0;border-radius:5px;line-height:1.35}.tree-node:hover{background:#f2f6fb}.tree-node.active{color:var(--blue);background:#eaf3ff}.tree-node .icon{width:14px;height:14px;margin-top:1px}.tree-node-copy{min-width:0}.tree-node-title{display:block;font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tree-node-sub{display:block;margin-top:3px;color:#94a3b8;font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tree-children{margin-left:13px;padding-left:8px;border-left:1px dashed #dbe3ec}.tree-task{padding-left:9px}.add-arrangement{margin:9px;height:34px;border:1px dashed #9dc9ff;border-radius:5px;color:var(--blue);background:#fbfdff;font-size:11px}.add-arrangement:hover{background:#f0f7ff;border-color:var(--blue)}
+    .arrangement-panel{min-width:0;min-height:0;display:flex;flex-direction:column}.arrangement-summary{flex:0 0 auto;border-bottom:1px solid var(--line-soft);padding:12px 16px 0}.arrangement-title-line{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}.arrangement-heading{min-width:0;display:flex;align-items:center;gap:10px}.arrangement-heading h2{margin:0;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px;line-height:1.2}.arrangement-id{color:#94a3b8;font-size:11px;white-space:nowrap}.quick-actions{margin-left:auto;display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}.quick-actions .btn{padding:0 8px}.metadata-row{display:flex;flex-wrap:wrap;gap:5px 20px;padding:10px 0 11px;color:#94a3b8;font-size:10px}.metadata-row b{color:#64748b;font-weight:500}.arrangement-body{flex:1;min-height:0;overflow:auto;padding:13px 15px 20px}.arrangement-body>.card+.card{margin-top:12px}.section-title-bar{display:flex;align-items:center;gap:8px;margin:2px 0 10px;font-size:13px;font-weight:700}.section-title-bar:before{content:"";width:3px;height:14px;border-radius:2px;background:var(--blue)}.section-count{color:#94a3b8;font-size:11px;font-weight:500}
+    .task-card{border:1px solid #e6eaf0;border-radius:7px;background:#fff;overflow:hidden}.task-card+.task-card{margin-top:12px}.task-head{min-height:52px;display:flex;align-items:center;gap:9px;padding:8px 12px;border-bottom:1px solid var(--line-soft);background:#fbfcfe}.task-index{height:22px;padding:0 8px;display:inline-flex;align-items:center;border-radius:4px;color:#fff;background:var(--blue);font-size:10px;font-weight:700}.task-name{font-size:12px;font-weight:700;color:#334155}.task-route{color:#64748b;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.task-tools{margin-left:auto;display:flex;align-items:center;gap:6px;flex-shrink:0}.task-summary{display:flex;flex-wrap:wrap;gap:5px 18px;padding:9px 13px;color:#94a3b8;font-size:10px;border-bottom:1px solid var(--line-soft)}.task-summary b{color:#64748b;font-weight:500}.resource-link{color:var(--blue)}.task-collapse{margin-left:auto;width:26px;height:26px;display:inline-grid;place-items:center;border:0;border-radius:5px;color:#94a3b8;background:transparent}.task-collapse:hover{background:#f2f6fb;color:var(--blue)}.task-body.collapsed{display:none}.task-tabs{display:flex;gap:2px;overflow-x:auto;padding:8px 12px 0;border-bottom:1px solid var(--line-soft);scrollbar-width:thin}.task-tab{height:32px;padding:0 9px;border:0;border-bottom:2px solid transparent;color:#64748b;background:transparent;font-size:11px;white-space:nowrap;font-weight:500}.task-tab:hover{color:var(--blue)}.task-tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}.task-content{padding:13px 13px 15px}.task-content-section+.task-content-section{margin-top:13px;padding-top:13px;border-top:1px dashed #e8edf2}.subsection-title{display:flex;align-items:center;gap:8px;margin-bottom:9px;color:#334155;font-size:12px;font-weight:700}.subsection-title:before{content:"";width:3px;height:12px;border-radius:2px;background:#60a5fa}.subsection-title .btn{margin-left:auto}.info-strip{display:flex;flex-wrap:wrap;gap:8px 18px;padding:9px 10px;margin-bottom:11px;border-radius:5px;background:#f8fafc;color:#64748b;font-size:10px}.mini-table{min-width:1700px}.fee-table{min-width:1850px}.upload-zone{min-height:94px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#64748b;border:1px dashed #cbd5e1;border-radius:6px;background:#fbfdff;cursor:pointer}.upload-zone:hover{border-color:#91caff;background:#f7fbff}.upload-zone strong{color:var(--blue);font-weight:600}.upload-zone span{color:#94a3b8;font-size:10px}.task-footer{padding:12px;border-top:1px solid var(--line-soft);background:#fbfcfe}.add-task-btn{width:100%;height:34px;border:1px dashed #91caff;color:var(--blue);background:#fff;border-radius:5px}
+    .overlay{position:fixed;inset:0;z-index:100;display:none;background:rgba(15,23,42,.26);backdrop-filter:blur(1px)}.overlay.open{display:block}.drawer{position:absolute;top:0;right:0;bottom:0;width:min(560px,92vw);display:flex;flex-direction:column;background:#fff;box-shadow:-18px 0 40px rgba(15,23,42,.14);animation:drawer-in .2s ease-out}@keyframes drawer-in{from{transform:translateX(24px);opacity:.5}}.drawer-head,.modal-head{min-height:58px;display:flex;align-items:center;gap:10px;padding:0 17px;border-bottom:1px solid var(--line-soft)}.drawer-head h3,.modal-head h3{margin:0;font-size:15px;font-weight:700}.drawer-body{flex:1;overflow:auto;padding:16px}.drawer-foot,.modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--line-soft);background:#fbfcfe}.drawer-close{margin-left:auto}.timeline{position:relative;padding-left:18px}.timeline:before{content:"";position:absolute;left:4px;top:5px;bottom:5px;width:1px;background:#dbe3ec}.timeline-item{position:relative;padding-bottom:16px}.timeline-item:before{content:"";position:absolute;left:-17px;top:4px;width:8px;height:8px;border:2px solid #fff;border-radius:50%;background:var(--blue);box-shadow:0 0 0 1px #91caff}.timeline-time{color:#94a3b8;font-size:10px}.timeline-title{margin-top:3px;color:#334155;font-size:12px;font-weight:600}.timeline-desc{margin-top:3px;color:#64748b;font-size:11px}.drawer-table th,.drawer-table td{font-size:11px}
+    .dialog-overlay{z-index:120}.modal{position:relative;width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 60px);margin:30px auto;display:flex;flex-direction:column;background:#fff;border-radius:8px;box-shadow:0 24px 60px rgba(15,23,42,.2);overflow:hidden}.modal.wide{width:min(900px,calc(100vw - 32px))}.modal-body{flex:1;overflow:auto;padding:16px}.modal-subtitle{margin:-2px 0 14px;color:#64748b;font-size:11px;line-height:1.6}.toast-host{position:fixed;top:18px;right:20px;z-index:200;display:flex;flex-direction:column;gap:8px;pointer-events:none}.toast{min-width:240px;max-width:360px;padding:10px 13px;display:flex;align-items:center;gap:8px;color:#166534;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;box-shadow:0 8px 24px rgba(15,23,42,.12);animation:toast-in .18s ease-out;font-size:12px}.toast.warn{color:#92400e;background:#fffbeb;border-color:#fde68a}.toast.error{color:#991b1b;background:#fef2f2;border-color:#fecaca}@keyframes toast-in{from{transform:translateY(-6px);opacity:0}}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    @media(max-width:1180px){.sidebar{width:72px}.brand{justify-content:center;padding:0}.brand-copy,.nav-group-title span,.nav-group-title .chevron,.nav-item span,.sidebar-foot{display:none}.nav-group-title{justify-content:center;padding:0}.nav-item{justify-content:center;padding:0}.nav-item .icon{width:17px;height:17px}.main{margin-left:72px}.page-head{flex-wrap:wrap;padding:10px 14px}.page-actions{margin-left:auto}.arrangement-layout{grid-template-columns:210px minmax(0,1fr)}}
+    @media(max-width:900px){.page-head{align-items:flex-start}.header-tabs{order:3;width:100%}.tab-button{flex:1}.arrangement-layout{grid-template-columns:1fr}.tree-panel{max-height:220px;border-right:0;border-bottom:1px solid var(--line-soft)}.cols-3,.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  </style>
+</head>
+<body>
+  <svg class="icon-sprite" aria-hidden="true">
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="m21 8-9-5-9 5 9 5 9-5Z"/><path d="m3 8 9 5 9-5"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.3a1 1 0 0 0-.3-.7L19 10h-5v7h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="17.5" r="2.5"/></symbol>
+    <symbol id="i-warehouse" viewBox="0 0 24 24"><path d="m3 21 18-1V8L12 3 3 8v13Z"/><path d="M7 21v-7h10v7M7 10h10"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.12 2.12-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-3v-.1A1.7 1.7 0 0 0 9.6 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.12-2.12.06-.06A1.7 1.7 0 0 0 6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H4v-3h.3A1.7 1.7 0 0 0 6 9.6a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.12-2.12.06.06A1.7 1.7 0 0 0 9.6 6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V4h3v.3A1.7 1.7 0 0 0 15 6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.12 2.12-.06.06A1.7 1.7 0 0 0 18 9.6a1.7 1.7 0 0 0 .6 1 1.7 1.7 0 0 0 1.1.4h.3v3h-.3a1.7 1.7 0 0 0-1.3 1Z"/></symbol>
+    <symbol id="i-package" viewBox="0 0 24 24"><path d="m16.5 9.4-8.95-5.16"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M20 15v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-ship" viewBox="0 0 24 24"><path d="m3 15 9 6 9-6-3-1-6-3-6 3-3 1Z"/><path d="M6 13V8h12v5M12 8V3M10 3h4"/><path d="M3 19c1.8 0 1.8-1 3.6-1s1.8 1 3.6 1 1.8-1 3.6-1 1.8 1 3.6 1 1.8-1 3.6-1"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M21 13v7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h7"/></symbol>
+  </svg>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark"><svg class="icon"><use href="#i-box"></use></svg></div><div class="brand-copy"><strong>物流控制塔</strong><span>LOGISTICS WORKBENCH</span></div></div>
+      <div class="sidebar-scroll">
+        <div class="nav-group">
+          <button class="nav-group-title"><svg class="icon"><use href="#i-briefcase"></use></svg><span>物流订单管理</span><svg class="icon chevron"><use href="#i-chevron-down"></use></svg></button>
+          <button class="nav-item active" data-nav="需求详情"><svg class="icon"><use href="#i-package"></use></svg><span>物流需求工作台</span></button>
+          <button class="nav-item" data-nav="物流需求列表"><svg class="icon"><use href="#i-list"></use></svg><span>物流需求列表</span></button>
+          <button class="nav-item" data-nav="物流委托列表"><svg class="icon"><use href="#i-file"></use></svg><span>物流委托列表</span></button>
+        </div>
+        <div class="nav-group">
+          <button class="nav-group-title"><svg class="icon"><use href="#i-truck"></use></svg><span>运输工作台</span><svg class="icon chevron"><use href="#i-chevron-down"></use></svg></button>
+          <button class="nav-item" data-nav="运输委托列表"><svg class="icon"><use href="#i-list"></use></svg><span>运输委托列表</span></button>
+        </div>
+        <div class="nav-group">
+          <button class="nav-group-title"><svg class="icon"><use href="#i-warehouse"></use></svg><span>物流资源池</span><svg class="icon chevron"><use href="#i-chevron-down"></use></svg></button>
+          <button class="nav-item" data-nav="运输资源池"><svg class="icon"><use href="#i-truck"></use></svg><span>运输资源池</span></button>
+          <button class="nav-item" data-nav="仓储资源池"><svg class="icon"><use href="#i-warehouse"></use></svg><span>仓储资源池</span></button>
+        </div>
+        <div class="nav-group">
+          <button class="nav-group-title"><svg class="icon"><use href="#i-settings"></use></svg><span>OMS 配置管理</span><svg class="icon chevron"><use href="#i-chevron-down"></use></svg></button>
+          <button class="nav-item" data-nav="委托配置"><svg class="icon"><use href="#i-settings"></use></svg><span>委托配置</span></button>
+          <button class="nav-item" data-nav="任务模板配置"><svg class="icon"><use href="#i-file"></use></svg><span>任务模板配置</span></button>
+        </div>
+      </div>
+      <div class="sidebar-foot"><button class="external-action" id="externalAction">外部动作</button></div>
+    </aside>
+    <div class="main">
+      <section class="page-card">
+        <header class="page-head">
+          <div class="page-title-row"><h1>物流需求详情（FLR202609280002）</h1><span class="status-pill status-draft">创建</span></div>
+          <div class="page-head-spacer"></div>
+          <div class="header-tabs" role="tablist" aria-label="详情页签">
+            <button class="tab-button active" data-view="requirement" role="tab" aria-selected="true">需求与服务要求</button>
+            <button class="tab-button" data-view="arrangement" role="tab" aria-selected="false">需求安排 <span class="tab-count">(2)</span></button>
+          </div>
+          <div class="page-actions">
+            <button class="btn" id="completeDemand">完结需求</button>
+            <button class="btn btn-danger" id="deleteDemand"><svg class="icon"><use href="#i-trash"></use></svg>删除</button>
+            <button class="btn" id="backToList">返回</button>
+            <button class="icon-button" id="pageMore" aria-label="更多操作"><svg class="icon"><use href="#i-more"></use></svg></button>
+          </div>
+        </header>
+
+        <section class="content-pane active" id="paneRequirement">
+          <section class="card" id="demandBaseCard">
+            <div class="card-head"><button class="collapse-toggle" data-collapse="demandBaseCard"><svg class="icon"><use href="#i-chevron-down"></use></svg><span>基础信息</span></button></div>
+            <div class="card-body">
+              <div class="form-grid cols-6">
+                <label class="form-field"><span class="form-label">业务员<span class="required">*</span></span><input value="庄巧玲"></label>
+                <label class="form-field"><span class="form-label">部门<span class="required">*</span></span><input value="件杂部"></label>
+                <label class="form-field"><span class="form-label">核算组织<span class="required">*</span></span><input value="件杂部"></label>
+                <label class="form-field"><span class="form-label">公司<span class="required">*</span></span><input value="厦门建发亚投新能源物流有限公司"></label>
+                <label class="form-field"><span class="form-label">业务类型<span class="required">*</span></span><select><option>出口</option><option>进口</option><option>内贸</option></select></label>
+                <label class="form-field"><span class="form-label">业务日期<span class="required">*</span></span><input type="date" value="2026-09-28"></label>
+                <label class="form-field"><span class="form-label">服务范围<span class="required">*</span></span><select><option>运输</option><option>仓储</option><option>报关</option></select></label>
+                <label class="form-field"><span class="form-label">作业组织<span class="required">*</span></span><input value="件杂部"></label>
+                <label class="form-field"><span class="form-label">作业组织人员</span><select><option>请选择</option><option>王静铭</option></select></label>
+                <label class="form-field"><span class="form-label">经营单位</span><input value="供应链物流科技"></label>
+                <label class="form-field"><span class="form-label">物流需求单号</span><input value="FLR202609280002" readonly></label>
+                <label class="form-field"><span class="form-label">备注</span><textarea>111</textarea></label>
+              </div>
+            </div>
+          </section>
+
+
+          <section class="card" id="demandCargoCard">
+            <div class="card-head"><button class="collapse-toggle" data-collapse="demandCargoCard"><svg class="icon"><use href="#i-chevron-down"></use></svg><span>客户及商品明细</span></button><div class="card-actions"><button class="btn btn-sm" id="viewRelatedOrder"><svg class="icon"><use href="#i-external"></use></svg>查看关联客户订单</button></div></div>
+            <div class="card-body">
+              <div class="info-strip" style="margin-bottom:12px">
+                <span>委托方组织：<b>供应链物流科技 / 件杂部</b></span>
+                <span>结算抬头：<b>中央汇金投资有限责任公司</b></span>
+                <span>业务日期：<b>2026-09-28</b></span>
+                <span>联系人：<b>—</b></span>
+                <span>联系邮箱：<b>—</b></span>
+                <span>业务员：<b>庄巧玲</b></span>
+                <span>代理：<b>—</b></span>
+                <span>备注：<b>111</b></span>
+              </div>
+              <div class="subsection-title">商品明细列表 <button class="btn btn-sm" id="selectCargo">选择</button></div>
+              <div class="table-wrap">
+                <table class="data-table cargo-detail-table">
+                  <colgroup><col style="width:150px"><col style="width:150px"><col style="width:150px"><col style="width:180px"><col style="width:110px"><col style="width:110px"><col style="width:110px"><col style="width:130px"><col style="width:110px"><col style="width:120px"><col style="width:140px"><col style="width:100px"><col style="width:100px"><col style="width:130px"><col style="width:140px"><col style="width:180px"><col style="width:160px"><col style="width:80px"></colgroup>
+                  <thead><tr><th class="sticky-left">客户订单号</th><th>客户</th><th>商品中文名</th><th>商品描述</th><th>件数/单位</th><th>毛重/单位</th><th>体积/单位</th><th>标准数量/单位</th><th>单件重量</th><th>单件重量单位</th><th>规格尺寸</th><th>溢装率（%）</th><th>短装率（%）</th><th>货物单价（元）</th><th>货物总价（万元）</th><th>贸易合同号（类型）</th><th>商品英文名</th><th class="sticky-right">操作</th></tr></thead>
+                  <tbody id="cargoRows"><tr><td colspan="18"><div style="position:sticky;left:0;width:calc(100vw - 500px);text-align:center;padding:22px 0;color:#94a3b8;font-size:11px">暂无商品明细</div></td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+          <section class="card collapsed" id="transportRequirementCard">
+            <div class="card-head"><button class="collapse-toggle" data-collapse="transportRequirementCard"><svg class="icon"><use href="#i-chevron-down"></use></svg><span>运输要求</span></button></div>
+            <div class="card-body">
+              <div class="subsection-title">运输基础信息</div>
+              <div class="form-grid cols-6">
+                <label class="form-field"><span class="form-label">运输类型<span class="required">*</span></span><select><option>水运</option><option>汽运</option><option>铁运</option><option>空运</option></select></label>
+                <label class="form-field"><span class="form-label">装运类别<span class="required">*</span></span><select><option>散货</option><option>件杂货</option><option>集装箱</option></select></label>
+                <label class="form-field"><span class="form-label">收货单位</span><input value=""></label>
+                <label class="form-field"><span class="form-label">操作模式</span><select><option>请选择</option><option>COC</option><option>SOC</option></select></label>
+                <label class="form-field"><span class="form-label">起运地</span><input value=""></label>
+                <label class="form-field"><span class="form-label">起运地（国别）省市区</span><input value=""></label>
+                <label class="form-field"><span class="form-label">起运地联系方式</span><input value=""></label>
+                <label class="form-field"><span class="form-label">起运地详细地址</span><input value=""></label>
+                <label class="form-field"><span class="form-label">目的地</span><input value=""></label>
+                <label class="form-field"><span class="form-label">目的地（国别）省市区</span><input value=""></label>
+                <label class="form-field"><span class="form-label">目的地联系方式</span><input value=""></label>
+                <label class="form-field"><span class="form-label">目的地详细地址</span><input value=""></label>
+                <label class="form-field"><span class="form-label">提单种类</span><select><option>请选择</option><option>正本提单</option><option>电放提单</option><option>海运单</option></select></label>
+                <label class="form-field"><span class="form-label">是否直航</span><select><option>请选择</option><option>是</option><option>否</option></select></label>
+                <label class="form-field"><span class="form-label">最迟装运期</span><input type="date"></label>
+                <label class="form-field"><span class="form-label">卸货条款</span><input value=""></label>
+                <label class="form-field"><span class="form-label">船证要求</span><input value=""></label>
+                <label class="form-field"><span class="form-label">船龄要求</span><input value=""></label>
+                <label class="form-field"><span class="form-label">佣金比例(%)</span><input value=""></label>
+                <label class="form-field"><span class="form-label">邮件接收人</span><input value=""></label>
+                <label class="form-field span-all"><span class="form-label">其他特殊要求</span><textarea></textarea></label>
+              </div>
+              <div class="subsection-title" style="margin-top:15px">水运节点要求</div>
+              <div class="form-grid cols-6">
+                <label class="form-field"><span class="form-label">起运港<span class="required">*</span></span><input value=""></label>
+                <label class="form-field"><span class="form-label">起运港（国别）省市区</span><input value=""></label>
+                <label class="form-field"><span class="form-label">起运港联系人</span><input value=""></label>
+                <label class="form-field"><span class="form-label">起运港联系方式</span><input value=""></label>
+                <label class="form-field"><span class="form-label">起运港服务条款<span class="required">*</span></span><input value=""></label>
+                <label class="form-field"><span class="form-label">起运码头</span><input value=""></label>
+                <label class="form-field"><span class="form-label">中转港<span class="required">*</span></span><input value=""></label>
+                <label class="form-field"><span class="form-label">中转港（国别）省市区</span><input value=""></label>
+                <label class="form-field"><span class="form-label">目的港<span class="required">*</span></span><input value=""></label>
+                <label class="form-field"><span class="form-label">目的港（国别）省市区</span><input value=""></label>
+                <label class="form-field"><span class="form-label">目的港联系人</span><input value=""></label>
+                <label class="form-field"><span class="form-label">目的港联系方式</span><input value=""></label>
+                <label class="form-field"><span class="form-label">目的港服务条款<span class="required">*</span></span><input value=""></label>
+                <label class="form-field"><span class="form-label">目的码头</span><input value=""></label>
+                <label class="form-field"><span class="form-label">卸货港</span><input value=""></label>
+                <label class="form-field"><span class="form-label">卸货港（国别）省市区</span><input value=""></label>
+                <label class="form-field"><span class="form-label">卸货地</span><input value=""></label>
+                <label class="form-field"><span class="form-label">卸货地（国别）省市区</span><input value=""></label>
+                <label class="form-field"><span class="form-label">卸货地详细地址</span><input value=""></label>
+                <label class="form-field"><span class="form-label">交货地</span><input value=""></label>
+                <label class="form-field"><span class="form-label">交货地（国别）省市区</span><input value=""></label>
+                <label class="form-field"><span class="form-label">交货地详细地址</span><input value=""></label>
+              </div>
+            </div>
+          </section>
+
+          <section class="card collapsed" id="voyageRequirementCard">
+            <div class="card-head"><button class="collapse-toggle" data-collapse="voyageRequirementCard"><svg class="icon"><use href="#i-chevron-down"></use></svg><span>航程要求</span></button></div>
+            <div class="card-body"><div class="form-grid cols-6">
+              <label class="form-field"><span class="form-label">起运港ETD</span><input type="date"></label>
+              <label class="form-field"><span class="form-label">目的港ETA</span><input type="date"></label>
+              <label class="form-field"><span class="form-label">船东合约号</span><input value=""></label>
+              <label class="form-field"><span class="form-label">订舱单号</span><input value=""></label>
+              <label class="form-field"><span class="form-label">船代</span><input value=""></label>
+              <label class="form-field"><span class="form-label">货代</span><input value=""></label>
+              <label class="form-field"><span class="form-label">船东</span><input value=""></label>
+              <label class="form-field"><span class="form-label">船名</span><input value=""></label>
+              <label class="form-field"><span class="form-label">航次</span><input value=""></label>
+              <label class="form-field"><span class="form-label">航线</span><input value=""></label>
+              <label class="form-field"><span class="form-label">靠泊码头</span><input value=""></label>
+              <label class="form-field"><span class="form-label">柜期到期日</span><input type="date"></label>
+            </div></div>
+          </section>
+
+          <section class="card collapsed" id="demandFeeCard">
+            <div class="card-head"><button class="collapse-toggle" data-collapse="demandFeeCard"><svg class="icon"><use href="#i-chevron-down"></use></svg><span>费用信息</span></button></div>
+            <div class="card-body">
+              <div class="subsection-title">业务预估应收 <button class="btn btn-sm">添加费用项</button></div>
+              <div class="table-wrap"><table class="data-table fee-detail-table"><colgroup><col style="width:120px"><col style="width:160px"><col style="width:160px"><col style="width:90px"><col style="width:130px"><col style="width:110px"><col style="width:100px"><col style="width:100px"><col style="width:140px"><col style="width:90px"><col style="width:90px"><col style="width:140px"><col style="width:140px"><col style="width:130px"><col style="width:130px"><col style="width:80px"></colgroup><thead><tr><th class="sticky-left">费用科目</th><th>客户</th><th>结算对象</th><th>税率（%）</th><th>计费单价（含税）</th><th>计费币种</th><th>计费数量</th><th>计量单位</th><th>原币金额（含税）</th><th>柜型</th><th>汇率</th><th>本位币金额（元）</th><th>费用备注</th><th>发票类型</th><th>是否实报实销</th><th class="sticky-right">操作</th></tr></thead><tbody><tr><td colspan="16"><div class="empty-state">暂无业务预估应收费用</div></td></tr></tbody></table></div>
+              <div class="subsection-title" style="margin-top:15px">业务预估应付 <button class="btn btn-sm">添加费用项</button></div>
+              <div class="table-wrap"><table class="data-table fee-detail-table"><colgroup><col style="width:120px"><col style="width:160px"><col style="width:160px"><col style="width:90px"><col style="width:130px"><col style="width:110px"><col style="width:100px"><col style="width:100px"><col style="width:140px"><col style="width:90px"><col style="width:90px"><col style="width:140px"><col style="width:140px"><col style="width:130px"><col style="width:130px"><col style="width:80px"></colgroup><thead><tr><th class="sticky-left">费用科目</th><th>客户订单号</th><th>结算对象</th><th>税率（%）</th><th>计费单价（含税）</th><th>计费币种</th><th>计费数量</th><th>计量单位</th><th>原币金额（含税）</th><th>柜型</th><th>汇率</th><th>本位币金额（元）</th><th>费用备注</th><th>发票类型</th><th>是否实报实销</th><th class="sticky-right">操作</th></tr></thead><tbody><tr><td colspan="16"><div class="empty-state">暂无业务预估应付费用</div></td></tr></tbody></table></div>
+            </div>
+          </section>
+
+          <section class="card collapsed" id="profitCard">
+            <div class="card-head"><button class="collapse-toggle" data-collapse="profitCard"><svg class="icon"><use href="#i-chevron-down"></use></svg><span>利润统计</span></button></div>
+            <div class="card-body"><div class="table-wrap"><table class="data-table"><thead><tr><th>币种</th><th>业务预估应收</th><th>业务预估应付</th><th>业务预估利润</th><th>执行侧预估应收</th><th>执行侧预估应付</th><th>执行利润</th></tr></thead><tbody><tr><td>CNY</td><td>0.00</td><td>0.00</td><td>0.00</td><td>—</td><td>—</td><td>—</td></tr></tbody></table></div></div>
+          </section>
+
+          <section class="card collapsed" id="approvalFileCard">
+            <div class="card-head"><button class="collapse-toggle" data-collapse="approvalFileCard"><svg class="icon"><use href="#i-chevron-down"></use></svg><span>审批参考附件</span></button></div>
+            <div class="card-body"><div class="upload-zone"><svg class="icon"><use href="#i-upload"></use></svg><div>拖拽文件至此处或 <strong>点击上传</strong></div><span>仅支持 doc / docx / pdf / png / jpg / xlsx 格式，文件大小不超过 20M</span></div></div>
+          </section>
+
+          <section class="card collapsed" id="systemInfoCard">
+            <div class="card-head"><button class="collapse-toggle" data-collapse="systemInfoCard"><svg class="icon"><use href="#i-chevron-down"></use></svg><span>系统信息</span></button></div>
+            <div class="card-body"><div class="form-grid cols-3">
+              <label class="form-field"><span class="form-label">创建人</span><input value="苏丽蓉" readonly></label>
+              <label class="form-field"><span class="form-label">创建时间</span><input value="2026-09-28 14:54:02" readonly></label>
+              <label class="form-field"><span class="form-label">修改人</span><input value="苏丽蓉" readonly></label>
+              <label class="form-field"><span class="form-label">修改时间</span><input value="2026-09-28 15:36:01" readonly></label>
+              <label class="form-field"><span class="form-label">版本号</span><input value="1" readonly></label>
+              <label class="form-field"><span class="form-label">状态</span><input value="创建" readonly></label>
+            </div></div>
+          </section>
+        </section>
+
+
+        <section class="content-pane arrangement-pane" id="paneArrangement">
+          <div class="arrangement-layout">
+            <aside class="tree-panel">
+              <div class="tree-head">执行结构</div>
+              <div class="tree-scroll" id="executionTree"></div>
+              <button class="add-arrangement" id="addArrangement"><svg class="icon"><use href="#i-plus"></use></svg>新增委托</button>
+            </aside>
+            <section class="arrangement-panel">
+              <div class="arrangement-summary" id="arrangementSummary"></div>
+              <div class="arrangement-body" id="arrangementBody"></div>
+            </section>
+          </div>
+        </section>
+      </section>
+    </div>
+  </div>
+
+  <div class="overlay" id="drawerOverlay">
+    <aside class="drawer" role="dialog" aria-modal="true">
+      <div class="drawer-head"><h3 id="drawerTitle">详情</h3><button class="icon-button drawer-close" data-close-drawer aria-label="关闭"><svg class="icon"><use href="#i-x"></use></svg></button></div>
+      <div class="drawer-body" id="drawerBody"></div>
+      <div class="drawer-foot"><button class="btn" data-close-drawer>关闭</button></div>
+    </aside>
+  </div>
+
+  <div class="overlay dialog-overlay" id="modalOverlay">
+    <section class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head"><h3 id="modalTitle">提示</h3><button class="icon-button drawer-close" data-close-modal aria-label="关闭"><svg class="icon"><use href="#i-x"></use></svg></button></div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot" id="modalFoot"></div>
+    </section>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script>
+    const arrangements = [
+      {
+        id:'a1', name:'北港水运入库委托', code:'LMT202609140001', version:'V1.0', status:'创建', statusClass:'status-draft',
+        source:'控制塔', sales:'李杰', dept:'钢材业务部', unit:'昌富利（厦门）', accounting:'钢材一部', company:'建发钢铁国际贸易有限公司',
+        created:'李四 · 2026/09/14 09:12', updated:'李四 · 2026/09/14 11:40',
+        base:{legal:'建发钢铁国际贸易有限公司', type:'我司委托', supplier:'安捷通物流有限公司', merchant:'', feedback:'协同反馈', sourceType:'采购/移仓', sourceNo:'LR202609140001', org:'华东物流运营中心 / 上海调度组', orgPerson:'', remark:'北港到厂水运入库，靠泊窗口需提前与港口调度确认。', report:''},
+        tasks:[
+          {id:'t1', no:'LST202609140001', name:'华东物流运营中心 / 上海调度组 → 客户收货仓', shortName:'北港水运入库委托', category:'散货', status:'待确认', mode:'水运', template:'钢铁集团水运散货任务模板', resource:'RS202609140001'},
+          {id:'t2', no:'LST202609140002', name:'华东物流运营中心 / 上海调度组 → 客户收货仓', shortName:'北港水运入库委托-2', category:'散货', status:'待确认', mode:'水运', template:'钢铁集团水运散货任务模板', resource:'RS202609140002'}
+        ]
+      },
+      {
+        id:'a2', name:'集港汽运委托', code:'LMT202609140002', version:'V1.0', status:'创建', statusClass:'status-draft',
+        source:'控制塔', sales:'李杰', dept:'钢材业务部', unit:'昌富利（厦门）', accounting:'钢材一部', company:'建发钢铁国际贸易有限公司',
+        created:'李四 · 2026/09/14 09:12', updated:'李四 · 2026/09/14 11:40',
+        base:{legal:'建发钢铁国际贸易有限公司', type:'我司委托', supplier:'安捷通物流有限公司', merchant:'', feedback:'协同反馈', sourceType:'采购/移仓', sourceNo:'LR202609140001', org:'华东物流运营中心 / 上海调度组', orgPerson:'', remark:'集港车辆需按北港预约时段进场。', report:''},
+        tasks:[
+          {id:'t3', no:'LST202609140003', name:'钢厂仓库 → 北港集货区', shortName:'集港汽运委托', category:'散货', status:'待确认', mode:'汽运', template:'钢铁集团汽运散货任务模板', resource:'RS202609140003'}
+        ]
+      }
+    ];
+
+    let services = [
+      {id:'SR-DEMO-1', version:'V1', status:'已接收', statusClass:'status-success', source:'手动创建', category:'件杂货', service:'水运', scene:'订舱', content:'1 租船提单可接受', goods:'彩涂钢卷 835吨'},
+      {id:'SR-DEMO-2', version:'V1', status:'完结', statusClass:'status-draft', source:'反向生成', category:'散货', service:'汽运', scene:'—', content:'产地→北港集港', goods:'玉米 500吨'},
+      {id:'SR-DEMO-8', version:'V1', status:'已接收', statusClass:'status-success', source:'手动创建', category:'散货', service:'水运', scene:'—', content:'已分派，等待下游回写资源', goods:'钢材 200吨'},
+      {id:'SR-DEMO-7', version:'V1', status:'已接收', statusClass:'status-success', source:'手动创建', category:'散货', service:'水运', scene:'—', content:'第二包资源待应用', goods:'玉米 100吨'}
+    ];
+
+    const state = {
+      view:'requirement',
+      arrangementId:'a1',
+      activeTaskId:'t1',
+      selectedServices:new Set(),
+      collapsedCards:new Set(),
+      expandedTasks:new Set(['t1']),
+      taskTabs:{t1:'line', t2:'line', t3:'line'},
+      drawerOpen:false,
+      modalOpen:false
+    };
+
+    const $ = id => document.getElementById(id);
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch]));
+    const icon = (name, cls='icon') => `<svg class="${cls}"><use href="#i-${name}"></use></svg>`;
+    const currentArrangement = () => arrangements.find(a => a.id === state.arrangementId) || arrangements[0];
+    const currentTask = arr => arr.tasks.find(t => t.id === state.activeTaskId) || arr.tasks[0];
+
+    function toast(message, type='success') {
+      const node = document.createElement('div');
+      node.className = `toast ${type === 'success' ? '' : type}`;
+      node.innerHTML = `${icon(type === 'error' ? 'x' : 'check')}<span>${esc(message)}</span>`;
+      $('toastHost').appendChild(node);
+      setTimeout(() => node.remove(), 2600);
+    }
+
+    function closeDrawer() { state.drawerOpen = false; $('drawerOverlay').classList.remove('open'); }
+    function closeModal() { state.modalOpen = false; $('modalOverlay').classList.remove('open'); }
+    function openDrawer(title, html) {
+      state.drawerOpen = true;
+      $('drawerTitle').textContent = title;
+      $('drawerBody').innerHTML = html;
+      $('drawerOverlay').classList.add('open');
+    }
+    function openModal(title, body, foot='', wide=false) {
+      state.modalOpen = true;
+      $('modalTitle').textContent = title;
+      $('modalBody').innerHTML = body;
+      $('modalFoot').innerHTML = foot;
+      document.querySelector('#modalOverlay .modal').classList.toggle('wide', wide);
+      $('modalOverlay').classList.add('open');
+    }
+    function confirmAction(title, message, onConfirm, danger=true) {
+      openModal(title, `<div style="display:flex;gap:12px;align-items:flex-start;padding:6px 2px"><div style="width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:${danger?'#fef2f2':'#eff6ff'};color:${danger?'#dc2626':'#1677ff'}">${icon(danger?'trash':'check')}</div><div style="line-height:1.7;color:#475569">${message}</div></div>`, `<button class="btn" data-close-modal>取消</button><button class="btn ${danger?'btn-danger':'btn-primary'}" id="confirmActionButton">确认</button>`);
+      $('confirmActionButton').addEventListener('click', () => { closeModal(); onConfirm(); });
+    }
+
+    function field(label, value, options={}) {
+      const required = options.required ? '<span class="required">*</span>' : '';
+      const span = options.span ? ` ${options.span}` : '';
+      const readonly = options.readonly ? ' readonly' : '';
+      return `<label class="form-field${span}"><span class="form-label">${label}${required}</span><input value="${esc(value)}"${readonly}></label>`;
+    }
+    function selectField(label, value, options, opts={}) {
+      const required = opts.required ? '<span class="required">*</span>' : '';
+      const span = opts.span ? ` ${opts.span}` : '';
+      return `<label class="form-field${span}"><span class="form-label">${label}${required}</span><select>${options.map(o => `<option${o === value ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+    }
+    function textArea(label, value, options={}) {
+      const span = options.span ? ` ${options.span}` : '';
+      return `<label class="form-field${span}"><span class="form-label">${label}</span><textarea>${esc(value)}</textarea></label>`;
+    }
+    function miniTable(headers, rows, cls='mini-table', actionsIndex=-1) {
+      const head = headers.map((h,i) => `<th${i===0?' class="sticky-left"':i===headers.length-1&&actionsIndex>=0?' class="sticky-right"':''}>${h}</th>`).join('');
+      const body = rows.map(row => `<tr>${row.map((cell,i)=>{const sticky=i===0?'sticky-left':i===row.length-1&&actionsIndex>=0?'sticky-right':'';return `<td class="${sticky}">${cell}</td>`}).join('')}</tr>`).join('');
+      return `<div class="table-wrap"><table class="data-table ${cls}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+    }
+    function renderServices() {
+      if (!$('serviceRows')) return;
+      const rows = services.map(item => {
+        const checked = state.selectedServices.has(item.id) ? ' checked' : '';
+        const selectedClass = checked ? ' service-row-selected' : '';
+        const detailActions = item.status === '完结'
+          ? `<button class="btn-text" data-service-action="copy" data-id="${item.id}">复制</button><button class="btn-text" data-service-action="detail" data-id="${item.id}">查看详情</button>`
+          : `<button class="btn-text" data-service-action="version" data-id="${item.id}">版本维护</button><button class="btn-text" data-service-action="finish" data-id="${item.id}">完结</button>${item.service === '水运' ? `<button class="btn-text" data-service-action="resource" data-id="${item.id}">查看资源</button>` : ''}<button class="btn-text" data-service-action="copy" data-id="${item.id}">复制</button><button class="btn-text" data-service-action="detail" data-id="${item.id}">查看详情</button>`;
+        return `<tr class="${selectedClass}">
+          <td class="sticky-left"><input class="checkbox service-check" type="checkbox" data-id="${item.id}"${checked} aria-label="选择 ${item.id}"></td>
+          <td><span class="cell-main">${esc(item.id)} <span class="subtle">${esc(item.version)}</span></span><span class="tag ${item.statusClass}" style="margin-top:4px">${esc(item.status)}</span></td>
+          <td>${esc(item.source)}</td>
+          <td>${esc(item.category)}</td>
+          <td>${esc(item.service)}</td>
+          <td>${esc(item.scene)}</td>
+          <td><div class="clamp">${esc(item.content)}</div></td>
+          <td><span class="clamp">${esc(item.goods)}</span></td>
+          <td class="sticky-right"><div class="row-actions">${detailActions}</div></td>
+        </tr>`;
+      }).join('');
+      $('serviceRows').innerHTML = rows || '<tr><td colspan="9"><div class="empty-state">暂无服务要求</div></td></tr>';
+      const visible = services.map(s => s.id);
+      $('serviceCheckAll').checked = visible.length > 0 && visible.every(id => state.selectedServices.has(id));
+      $('selectedRequirementCount').textContent = state.selectedServices.size;
+    }
+
+    function renderExecutionTree() {
+      $('executionTree').innerHTML = arrangements.map(arr => {
+        const arrActive = arr.id === state.arrangementId;
+        return `<button class="tree-node ${arrActive ? 'active' : ''}" data-arrangement="${arr.id}">
+          ${icon('briefcase')}<span class="tree-node-copy"><span class="tree-node-title">${esc(arr.name)}</span><span class="tree-node-sub">${esc(arr.code)} · ${esc(arr.version)}</span></span>
+        </button>
+        <div class="tree-children">${arr.tasks.map(task => `<button class="tree-node tree-task ${task.id === state.activeTaskId ? 'active' : ''}" data-task="${task.id}" data-arrangement="${arr.id}">${icon(task.mode === '水运' ? 'ship' : 'truck')}<span class="tree-node-copy"><span class="tree-node-title">${esc(task.name)}</span><span class="tree-node-sub">${esc(task.no)} · ${esc(task.category)}</span></span></button>`).join('')}</div>`;
+      }).join('');
+    }
+
+    function renderArrangementSummary() {
+      const arr = currentArrangement();
+      $('arrangementSummary').innerHTML = `
+        <div class="arrangement-title-line">
+          <div class="arrangement-heading"><span class="status-pill ${arr.statusClass}">${esc(arr.status)}</span><h2 title="${esc(arr.name)}">${esc(arr.name)}</h2><span class="arrangement-id">${esc(arr.code)} · ${esc(arr.version)}</span></div>
+          <div class="quick-actions">
+            <button class="btn btn-sm" data-quick="contract">合同信息</button>
+            <button class="btn btn-sm" data-quick="approval">审批进度</button>
+            <button class="btn btn-sm" data-quick="attachments">附件</button>
+            <button class="btn btn-sm" data-quick="history">历史版本</button>
+            <button class="btn btn-primary btn-sm" data-quick="submit">提交审批</button>
+            <button class="btn btn-sm" data-quick="copy">复制</button>
+            <button class="btn btn-danger btn-sm" data-quick="delete">删除</button>
+          </div>
+        </div>
+        <div class="metadata-row"><span>来源 <b>${esc(arr.source)}</b></span><span>业务员 <b>${esc(arr.sales)}</b></span><span>部门 <b>${esc(arr.dept)}</b></span><span>经营单位 <b>${esc(arr.unit)}</b></span><span>核算组织 <b>${esc(arr.accounting)}</b></span><span>公司 <b>${esc(arr.company)}</b></span><span>创建 <b>${esc(arr.created)}</b></span><span>修改 <b>${esc(arr.updated)}</b></span></div>`;
+    }
+
+    function renderBaseInfo(arr) {
+      const b = arr.base;
+      return `<section class="card ${state.collapsedCards.has('baseInfo') ? 'collapsed' : ''}" id="baseInfoCard">
+        <div class="card-head"><button class="collapse-toggle" data-collapse="baseInfoCard">${icon('chevron-down')}<span>委托基础信息</span></button></div>
+        <div class="card-body"><div class="form-grid cols-4">
+          ${field('物流委托名称', arr.name, {required:true})}
+          ${selectField('委托方法人公司', b.legal, ['建发钢铁国际贸易有限公司','厦门建发股份有限公司'], {required:true})}
+          ${selectField('物流委托类型', b.type, ['我司委托','他司委托'], {required:true})}
+          ${selectField('物流供应商', b.supplier, ['安捷通物流有限公司','江苏快运物流有限公司'], {required:true})}
+          ${selectField('供应商商户', '请选择', ['请选择','安捷通物流有限公司','江苏快运物流有限公司'], {required:true})}
+          ${selectField('反馈方式', b.feedback, ['协同反馈','系统回写','人工反馈'], {required:true})}
+          ${selectField('来源单据类型', b.sourceType, ['采购/移仓','销售出库','调拨'], {})}
+          <label class="form-field"><span class="form-label">来源单据号</span><input value="${esc(b.sourceNo)}"></label>
+          ${selectField('作业组织', b.org, ['华东物流运营中心 / 上海调度组','华东物流运营中心 / 宁波调度组'], {required:true})}
+          ${selectField('作业组织人员', '请选择', ['请选择','王经理','李杰','张敏'], {})}
+          ${textArea('委托备注', b.remark, {span:'span-2'})}
+          ${textArea('报审说明', b.report, {span:'span-2'})}
+        </div></div>
+      </section>`;
+    }
+    function taskTabs(task) {
+      return [
+        ['line','线路信息'],
+        ['transport', task.mode === '水运' ? '水运任务信息' : '汽运任务信息'],
+        ['requirements','任务要求'],
+        ['insurance','保险信息'],
+        ['fees','费用信息'],
+        ['send','收发通信息'],
+        [task.mode === '水运' ? 'vessel' : 'vehicle', task.mode === '水运' ? '船舶信息' : '车辆信息'],
+        ['letters','介绍信/提货通知书'],
+        ['attachments','附件信息']
+      ];
+    }
+
+    function goodsTable() {
+      const rows = [
+        ['LR202609140001（采购/移仓）','PRJ20260609001','玉米','Hot rolled steel coil','HRB400E-1250','玉米','吨','','件','3,360.00','1,680,000.00','CNY','—'],
+        ['KZT-0909-03（国内采购）','PRJ20260609002','玉米','Hot rolled steel coil','HRB400E-1500','玉米','吨','','件','3,360.00','604,800.00','CNY','—']
+      ];
+      return miniTable(['贸易合同号（合同类型）','业务项目号','商品中文名','商品英文名','商品SKU','商品描述','标准数量','标准单位','包装数量','包装单位','货值单价（元）','货物价值（元）','币种','上游任务编号'], rows);
+    }
+
+    function relayGoodsTable() {
+      return miniTable(['贸易合同号（合同类型）','业务项目号','商品中文名','商品英文名','商品SKU','商品描述','标准数量','标准单位','包装数量','包装单位'], [['INV.CMP21201010-2561101（国内采购）','PRJ20260609001','玉米','Hot rolled steel coil','HRB400E-1250','玉米','吨','','件','']]);
+    }
+
+    function renderLineTab(task) {
+      return `<div class="task-content-section">
+        <div class="subsection-title">线路信息</div>
+        <div class="form-grid cols-4">
+          ${field('起运港', '华东物流运营中心 / 上海调度组', {required:true})}
+          ${field('国别地区', '中国', {required:true})}
+          ${field('起运码头', '', {required:true})}
+          ${field('联系人', '', {required:true})}
+          ${field('联系方式', '')}
+          ${field('预计发运时间', '2026/09/16 09:00')}
+          ${field('提货时间', '2026/09/15 16:00')}
+          ${field('发货单位', '建发钢铁国际贸易有限公司', {required:true})}
+        </div>
+        <div class="subsection-title" style="margin-top:13px">提货商品列表 <button class="btn btn-sm">选择贸易合同</button></div>
+        ${goodsTable()}
+        <div class="info-strip"><span>共：2条</span><span>合计标准数量：680吨</span><span>合计包装数量：1,360件</span><span>合计货值：2,284,800.00元</span></div>
+      </div>
+      <div class="task-content-section">
+        <div class="subsection-title">目的点</div>
+        <div class="form-grid cols-4">
+          ${field('目的港', '客户收货仓', {required:true})}
+          ${field('国别地区', '中国', {required:true})}
+          ${field('目的码头', '', {required:true})}
+          ${field('联系人', '')}
+          ${field('联系方式', '')}
+          ${field('最晚送达时间', '2026/09/20 18:00')}
+          ${field('卸货时间', '2026/09/20 14:00')}
+          ${selectField('收货单位', '建发钢铁国际贸易有限公司', ['建发钢铁国际贸易有限公司','客户收货仓'], {required:true})}
+          ${selectField('货物交接方式', '客户签收', ['客户签收','入库确认','下段接力'], {required:true})}
+        </div>
+        ${task.mode === '水运' ? `<div class="subsection-title" style="margin-top:13px">运输接力信息</div><div class="form-grid cols-4">${selectField('下段运输方式', '请选择', ['请选择','汽运','铁运','水运'], {required:true})}${field('载具名称（船名）','')}${field('预计转运时间','')}${field('接货联系人（联系方式）','')}</div><div style="margin-top:10px">${relayGoodsTable()}</div>` : ''}
+        <div class="subsection-title" style="margin-top:13px">客户签收信息</div>
+        <div class="form-grid cols-4">${field('签收人','')}${field('签收人联系方式','',{required:true})}${selectField('直放模式','请选择',['请选择','是','否'],{})}${field('签收时间','')}</div>
+        <div style="margin-top:10px">${relayGoodsTable()}</div>
+        <div class="info-strip"><span>共：1条</span><span>合计标准数量：以实际数量为准</span><span>合计包装数量：以实际数量为准</span><span>合计货值：0.00元</span></div>
+      </div>`;
+    }
+
+    function renderTransportTab(task) {
+      const water = task.mode === '水运';
+      return `<div class="task-content-section"><div class="subsection-title">${water ? '水运任务信息' : '汽运任务信息'}</div>
+        <div class="form-grid cols-4">
+          ${selectField(water ? '水运运输类型' : '汽运运输类型', '请选择', ['请选择','内贸水运','外贸水运','整车','零担'], {required:true})}
+          ${water ? selectField('航运类型','内贸水运',['内贸水运','外贸水运'],{required:true}) : selectField('车辆类型','9.6米厢车',['9.6米厢车','13米平板','17.5米平板'],{required:true})}
+          ${water ? field('到货港联系人','',{required:true}) : field('调度联系人','',{required:true})}
+          ${water ? field('承运负责人','',{required:true}) : field('司机姓名','',{required:true})}
+          ${field('承运人联系方式','',{required:true})}
+          ${water ? field('承运人身份证号','') : field('车牌号','',{required:true})}
+          ${water ? field('预计航程','',{required:true}) : field('预计里程（公里）','')}
+          ${water ? selectField('船东公司','请选择',['请选择','安捷通物流有限公司','中远海运'],{}) : selectField('车辆所属公司','请选择',['请选择','安捷通物流有限公司'],{})}
+          ${water ? selectField('订箱方式','COC',['COC','SOC'],{}) : selectField('提货方式','请选择',['请选择','上门提货','送货到仓'],{})}
+          ${water ? selectField('提单类型','请选择',['请选择','正本提单','电放提单','海运单'],{}) : selectField('回单要求','请选择',['请选择','纸质回单','电子回单'],{})}
+          ${water ? field('船名','',{required:true}) : field('司机电话','',{required:true})}
+          ${water ? field('航次','',{required:true}) : field('随车联系人','')}
+          ${water ? field('发票号码','',{required:true}) : field('运输发票号','')}
+          ${field('唛头','')}
+          ${water ? field('Laycan 开始时间','') : field('装货开始时间','')}
+          ${water ? field('Laycan 结束时间','') : field('装货结束时间','')}
+          ${water ? selectField('是否 CQD','请选择',['请选择','是','否'],{required:true}) : selectField('是否加急','请选择',['请选择','是','否'],{required:true})}
+          ${water ? selectField('是否直航','请选择',['请选择','是','否'],{required:true}) : selectField('是否回程','请选择',['请选择','是','否'],{required:true})}
+          ${water ? selectField('是否含绑','请选择',['请选择','是','否'],{required:true}) : selectField('是否含装卸','请选择',['请选择','是','否'],{required:true})}
+          ${field('佣金比例（%）','')}
+          ${water ? field('订舱经理','') : field('调度经理','')}
+          ${textArea('附加条款','',{span:'span-2'})}
+        </div>
+      </div>`;
+    }
+
+    function renderRequirementsTab() {
+      return `<div class="task-content-section"><div class="subsection-title">任务要求</div><div class="form-grid cols-4">
+        ${selectField('是否控货','是',['是','否'],{required:true})}
+        ${selectField('运输条款','港到港',['港到港','门到门','港到门','门到港'],{})}
+        ${field('放货指令','')}
+        ${field('任务要求备注','')}
+        ${textArea('提单要求','租船提单可接受',{span:'span-2',required:true})}
+        ${textArea('装柜要求','',{span:'span-2',required:true})}
+        ${textArea('订舱要求','',{span:'span-2',required:true})}
+      </div></div>`;
+    }
+
+    function renderInsuranceTab() {
+      return `<div class="task-content-section"><div class="subsection-title">保险信息</div><div class="form-grid cols-4">
+        ${selectField('是否免保险','否',['否','是'],{required:true})}
+        ${selectField('投保方','请选择',['请选择','我方投保','客户投保','供应商投保'],{required:true})}
+        ${selectField('保险公司','请选择',['请选择','中国人民财产保险','中国平安财产保险'],{})}
+        ${selectField('是否免赔','请选择',['请选择','是','否'],{})}
+        ${selectField('主险种类型','请选择',['请选择','平安险','水渍险','一切险'],{})}
+        ${selectField('附加险类型','请选择',['请选择','战争险','罢工险','盗抢险'],{})}
+      </div></div>`;
+    }
+
+    function renderFeesTab() {
+      const rows = [['运费','9%','增值税专用发票','否','128.00','吨','','500','CNY','1.0000','64,000.00','64,000.00','航线基础运费','<button class="btn-text danger">删除</button>']];
+      return `<div class="task-content-section"><div class="subsection-title">费用信息</div><div class="form-grid cols-4">
+        ${selectField('是否由我司支付运费','是',['是','否'],{required:true})}
+        ${selectField('运费支付方式','请选择',['请选择','预付','到付','月结'],{required:true})}
+        ${selectField('付款方式','请选择',['请选择','电汇','承兑','现金'],{required:true})}
+        ${selectField('开票抬头','请选择',['请选择','建发钢铁国际贸易有限公司'],{required:true})}
+        ${selectField('开票要求','请选择',['请选择','增值税专用发票','增值税普通发票'],{required:true})}
+        ${selectField('运费条款','请选择',['请选择','按票结算','按吨结算','按柜结算'],{required:true})}
+        ${field('运费账期（天）','30')}
+      </div><div class="subsection-title" style="margin-top:13px">费用明细 <button class="btn btn-sm">添加费用项</button></div>${miniTable(['费用科目','税率(%)','发票类型','是否实报实销','计费单价(含税)','计量单位','柜型','计费数量','计费币种','汇率','原币金额(含税)','本位币金额(元)','费用备注','操作'],rows,'fee-table',13)}<div class="info-strip"><span>共：1条</span><span>汇总原币金额：CNY 64,000.00</span><span>汇总本币金额：CNY 64,000.00</span></div></div>`;
+    }
+
+    function renderSendTab() {
+      return `<div class="task-content-section"><div class="subsection-title">收发通信息</div><div class="form-grid cols-4">
+        ${field('发货人','建发钢铁国际贸易有限公司',{required:true})}
+        ${field('收货人','客户收货仓',{required:true})}
+        ${selectField('收货人通知人是否相同','是',['是','否'],{required:true})}
+        ${field('通知人','')}
+      </div></div>`;
+    }
+
+    function renderVesselTab(task) {
+      if (task.mode !== '水运') {
+        return `<div class="task-content-section"><div class="subsection-title">车辆信息</div><div class="form-grid cols-4">${field('车牌号','',{required:true})}${field('车辆类型','9.6米厢车')}${field('司机姓名','')}${field('司机电话','')}${field('车辆所属公司','安捷通物流有限公司')}${field('驾驶证号','')}${field('载重（吨）','18')}${field('容积（方）','45')}</div></div>`;
+      }
+      return `<div class="task-content-section"><div class="subsection-title">船舶信息</div><div class="form-grid cols-4"><label class="form-field span-2"><span class="form-label">船舶快捷搜索（船名/呼号/MMSI/IMO）</span><div style="display:flex;gap:8px"><input placeholder="请输入船名、呼号、MMSI 或 IMO"><button class="btn">${icon('search')}搜索</button><button class="btn">清空</button></div></label></div><div class="form-grid cols-4" style="margin-top:12px">${field('MMSI（船东号）','',{required:true})}${field('船名','')}${field('中文船名','')}${field('IMO','')}${field('建造日期','')}${field('呼号','')}${field('船长','')}${field('船宽','')}${field('左舷距','')}${field('尾距','')}${field('船籍','')}</div></div>`;
+    }
+
+    function renderLettersTab() {
+      return `<div class="task-content-section"><div class="subsection-title">介绍信/提货通知书 <button class="btn btn-sm">${icon('upload')}上传附件</button><button class="btn btn-primary btn-sm">生成介绍信/提货通知书</button></div>${miniTable(['文件名称','标题（类型）','生成渠道','签署方式','审批状态','签署状态','操作'],[['暂无文件','','','','','','']],'mini-table',6)}</div>`;
+    }
+
+    function renderAttachmentsTab() {
+      return `<div class="task-content-section"><div class="upload-zone">${icon('upload')}<div><strong>拖拽或点击上传</strong></div><span>doc / pdf / png / jpg / xlsx · 单个文件 ≤ 20MB</span></div><div style="margin-top:12px">${miniTable(['文件名','文件大小','上传时间','操作'],[['暂无附件','','','']],'mini-table',3)}</div></div>`;
+    }
+
+    function renderTaskContent(task) {
+      const active = state.taskTabs[task.id] || 'line';
+      if (active === 'line') return renderLineTab(task);
+      if (active === 'transport') return renderTransportTab(task);
+      if (active === 'requirements') return renderRequirementsTab();
+      if (active === 'insurance') return renderInsuranceTab();
+      if (active === 'fees') return renderFeesTab();
+      if (active === 'send') return renderSendTab();
+      if (active === 'vessel' || active === 'vehicle') return renderVesselTab(task);
+      if (active === 'letters') return renderLettersTab();
+      if (active === 'attachments') return renderAttachmentsTab();
+      return '<div class="empty-state">请选择任务页签</div>';
+    }
+    function taskCard(task, index) {
+      const active = task.id === state.activeTaskId;
+      const expanded = state.expandedTasks.has(task.id);
+      const tabs = taskTabs(task);
+      const activeTab = state.taskTabs[task.id] || 'line';
+      return `<article class="task-card" id="task-${task.id}">
+        <div class="task-head">
+          <span class="task-index">任务 ${index + 1}</span>
+          ${icon(task.mode === '水运' ? 'ship' : 'truck')}
+          <span class="task-name">${esc(task.name)}</span>
+          <span class="tag ${task.status === '待确认' ? 'status-warn' : 'status-draft'}">${esc(task.status)}</span>
+          <span class="tag status-draft">${esc(task.category)}</span>
+          <div class="task-tools"><button class="btn btn-sm" data-task-action="reference" data-task-id="${task.id}">引用表单</button><button class="btn btn-sm" data-task-action="copy" data-task-id="${task.id}">复制任务</button><button class="btn btn-danger btn-sm" data-task-action="delete" data-task-id="${task.id}">删除任务</button></div>
+          <button class="task-collapse" data-task-action="collapse" data-task-id="${task.id}" aria-label="展开或收起任务">${icon(expanded ? 'chevron-down' : 'chevron-right')}</button>
+        </div>
+        <div class="task-summary"><span>任务编号 <b>${esc(task.no)}</b></span><span>任务模板 <b>${esc(task.template)}</b></span><span>关联资源 <b class="resource-link">${esc(task.resource)}</b> · 下游方案</span><button class="btn-text" data-task-action="unlink" data-task-id="${task.id}" style="margin-left:auto">解除关联</button></div>
+        <div class="task-body ${expanded ? '' : 'collapsed'}">
+          <div class="task-tabs">${tabs.map(([key,label]) => `<button class="task-tab ${activeTab === key ? 'active' : ''}" data-task-tab="${key}" data-task-id="${task.id}">${esc(label)}</button>`).join('')}</div>
+          <div class="task-content">${renderTaskContent(task)}</div>
+        </div>
+      </article>`;
+    }
+
+    function renderArrangementBody() {
+      const arr = currentArrangement();
+      $('arrangementBody').innerHTML = `${renderBaseInfo(arr)}
+        <div class="section-title-bar" style="margin-top:14px">任务列表 <span class="section-count">${arr.tasks.length}</span></div>
+        <div id="taskList">${arr.tasks.length ? arr.tasks.map(taskCard).join('') : '<div class="card"><div class="empty-state">暂无任务，请添加任务</div></div>'}</div>
+        <div class="task-footer"><button class="add-task-btn" id="addTask">${icon('plus')} 添加任务</button></div>`;
+    }
+
+    function renderAll() {
+      renderServices();
+      renderExecutionTree();
+      renderArrangementSummary();
+      renderArrangementBody();
+    }
+
+    function showContractDrawer() {
+      const arr = currentArrangement();
+      openDrawer('合同信息', `<div class="form-grid cols-2" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        ${field('合同编号','HT-20260914-001')}${field('合同名称','北港水运入库物流服务合同')}
+        ${field('客户名称','上海风临供应链有限公司')}${field('合同状态','已生效')}
+        ${field('生效日期','2026/09/01')}${field('到期日期','2027/08/31')}
+        ${textArea('合同备注','合同约定北港水运入库业务按实际吨位结算。',{span:'span-all'})}
+      </div><div class="subtle" style="margin-top:12px">当前委托：${esc(arr.name)}</div>`);
+    }
+    function showApprovalDrawer() {
+      openDrawer('审批进度', `<div class="timeline"><div class="timeline-item"><div class="timeline-time">2026/09/14 09:12</div><div class="timeline-title">提交需求</div><div class="timeline-desc">李四提交物流需求单</div></div><div class="timeline-item"><div class="timeline-time">2026/09/14 10:08</div><div class="timeline-title">业务审核通过</div><div class="timeline-desc">王经理审核通过，进入需求安排</div></div><div class="timeline-item"><div class="timeline-time">2026/09/14 11:40</div><div class="timeline-title">等待提交委托审批</div><div class="timeline-desc">当前委托处于草稿状态</div></div></div>`);
+    }
+    function showAttachmentsDrawer() {
+      openDrawer('附件', `<div class="upload-zone">${icon('upload')}<div><strong>拖拽或点击上传</strong></div><span>支持 doc、pdf、png、jpg、xlsx，单个文件不超过 20MB</span></div>
+        <div style="margin-top:14px">${miniTable(['文件名','文件大小','上传时间','操作'],[['提货委托书.pdf','1.2 MB','2026/09/14 09:18','<button class="btn-text">下载</button>'],['车辆回单.jpg','0.8 MB','2026/09/14 10:20','<button class="btn-text">下载</button>']],'drawer-table',3)}</div>`);
+    }
+    function showHistoryDrawer() {
+      openDrawer('历史版本与操作记录', `<div class="subsection-title">版本记录</div>${miniTable(['版本','状态','创建人','创建时间','操作'],[['V1.0','当前生效','李四','2026/09/14 09:12','<button class="btn-text">查看</button>'],['V1.0-draft','草稿','李四','2026/09/14 08:55','<button class="btn-text">查看</button>']],'drawer-table',4)}<div class="subsection-title" style="margin-top:16px">操作记录</div><div class="timeline"><div class="timeline-item"><div class="timeline-time">2026/09/14 11:40</div><div class="timeline-title">修改委托</div><div class="timeline-desc">李四更新委托基础信息</div></div><div class="timeline-item"><div class="timeline-time">2026/09/14 10:08</div><div class="timeline-title">审核通过</div><div class="timeline-desc">王经理通过业务审核</div></div><div class="timeline-item"><div class="timeline-time">2026/09/14 09:12</div><div class="timeline-title">创建需求</div><div class="timeline-desc">李四创建物流需求单</div></div></div>`);
+    }
+    function showOperationDrawer() {
+      openDrawer('操作记录', `<div class="timeline"><div class="timeline-item"><div class="timeline-time">2026/09/14 15:35</div><div class="timeline-title">保存需求单</div><div class="timeline-desc">张三保存最新费用信息</div></div><div class="timeline-item"><div class="timeline-time">2026/09/14 15:32</div><div class="timeline-title">维护执行侧应收</div><div class="timeline-desc">新增夜间服务费，调整等待费</div></div><div class="timeline-item"><div class="timeline-time">2026/09/14 14:45</div><div class="timeline-title">创建需求</div><div class="timeline-desc">李四创建物流需求单</div></div></div>`);
+    }
+    function showServiceDetail(id) {
+      const item = services.find(s => s.id === id);
+      if (!item) return;
+      openDrawer('服务要求详情', `<div class="form-grid cols-4">${field('编号',item.id,'readonly')}${field('版本',item.version,'readonly')}${field('状态',item.status,'readonly')}${field('来源',item.source,'readonly')}${field('装运类别',item.category,'readonly')}${field('服务项',item.service,'readonly')}${field('扩展场景',item.scene,'readonly')}${field('商品信息',item.goods,'readonly')}${textArea('服务内容',item.content,{span:'span-all'})}</div><div style="margin-top:14px"><div class="subsection-title">要求明细</div><div class="table-wrap"><table class="data-table drawer-table"><thead><tr><th>要求项</th><th>要求内容</th><th>是否必填</th></tr></thead><tbody><tr><td>租船提单</td><td>租船提单可接受</td><td>是</td></tr><tr><td>装运通知</td><td>开航前 24 小时通知收货人</td><td>是</td></tr></tbody></table></div></div>`);
+    }
+    function switchView(view) {
+      state.view = view;
+      document.querySelectorAll('.tab-button[data-view]').forEach(btn => {
+        const active = btn.dataset.view === view;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+      $('paneRequirement').classList.toggle('active', view === 'requirement');
+      $('paneArrangement').classList.toggle('active', view === 'arrangement');
+      if (view === 'arrangement') {
+        const arr = currentArrangement();
+        if (!arr.tasks.some(t => t.id === state.activeTaskId)) state.activeTaskId = arr.tasks[0]?.id || '';
+        renderAll();
+      }
+    }
+
+    function openCreateRequirement() {
+      openModal('创建服务要求', `<div class="modal-subtitle">填写服务要求基础信息，创建后可继续维护服务内容、商品和资源。</div><div class="form-grid cols-3" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <label class="form-field"><span class="form-label">服务要求编号<span class="required">*</span></span><input id="newServiceId" placeholder="如 SR-DEMO-9"></label>
+        ${selectField('装运类别','散货',['散货','件杂货','集装箱'])}
+        ${selectField('服务项','水运',['水运','汽运','铁运','空运'])}
+        ${selectField('来源','手动创建',['手动创建','反向生成'])}
+        ${field('扩展场景','')}
+        ${textArea('服务内容','',{span:'span-all'})}
+        ${field('商品信息','',{span:'span-all'})}
+      </div>`, `<button class="btn" data-close-modal>取消</button><button class="btn btn-primary" id="saveNewService">创建</button>`);
+      $('saveNewService').addEventListener('click', () => {
+        const id = $('newServiceId').value.trim();
+        if (!id) { toast('请填写服务要求编号', 'warn'); return; }
+        if (services.some(s => s.id === id)) { toast('服务要求编号已存在', 'error'); return; }
+        services.unshift({id, version:'V1', status:'已接收', statusClass:'status-success', source:'手动创建', category:'散货', service:'水运', scene:'—', content:'新建服务要求，等待维护', goods:'玉米 500吨'});
+        closeModal(); renderServices(); toast('服务要求已创建');
+      });
+    }
+
+    function openAddArrangement() {
+      openModal('新增委托', `<div class="modal-subtitle">原型中新增委托后将出现在左侧执行结构，并自动生成一个默认任务。</div><div class="form-grid cols-4">
+        <label class="form-field span-2"><span class="form-label">委托名称<span class="required">*</span></span><input id="newArrangementName" placeholder="请输入物流委托名称"></label>
+        <label class="form-field"><span class="form-label">委托法人公司</span><input value="建发钢铁国际贸易有限公司"></label>
+        <label class="form-field"><span class="form-label">委托类型</span><select><option>我司委托</option><option>他司委托</option></select></label>
+        <label class="form-field span-2"><span class="form-label">作业组织</span><input value="华东物流运营中心 / 上海调度组"></label>
+        <label class="form-field"><span class="form-label">物流供应商</span><input value="安捷通物流有限公司"></label>
+        <label class="form-field"><span class="form-label">反馈方式</span><select><option>协同反馈</option><option>系统回写</option></select></label>
+      </div>`, `<button class="btn" data-close-modal>取消</button><button class="btn btn-primary" id="saveNewArrangement">新增</button>`);
+      $('saveNewArrangement').addEventListener('click', () => {
+        const name = $('newArrangementName').value.trim();
+        if (!name) { toast('请填写委托名称', 'warn'); return; }
+        const seq = arrangements.length + 1;
+        const taskId = `t-new-${Date.now()}`;
+        const arr = {id:`a-${Date.now()}`, name, code:`LMT20260914000${seq}`, version:'V1.0', status:'创建', statusClass:'status-draft', source:'控制台', sales:'李杰', dept:'钢材业务部', unit:'昌富利（厦门）', accounting:'钢材一部', company:'建发钢铁国际贸易有限公司', created:'当前用户 · 刚刚', updated:'当前用户 · 刚刚', base:{legal:'建发钢铁国际贸易有限公司',type:'我司委托',supplier:'安捷通物流有限公司',merchant:'',feedback:'协同反馈',sourceType:'采购/移仓',sourceNo:'LR202609140001',org:'华东物流运营中心 / 上海调度组',orgPerson:'',remark:'',report:''},tasks:[{id:taskId,no:`LST20260914000${seq}`,name:'华东物流运营中心 / 上海调度组 → 客户收货仓',category:'散货',status:'待确认',mode:'水运',template:'钢铁集团水运散货任务模板',resource:`RS20260914000${seq}`}]};
+        arrangements.push(arr);
+        state.arrangementId = arr.id;
+        state.activeTaskId = taskId;
+        state.expandedTasks.add(taskId);
+        state.taskTabs[taskId] = 'line';
+        closeModal(); state.view = 'arrangement'; switchView('arrangement'); toast('委托已新增');
+      });
+    }
+
+    function openAddTask() {
+      const arr = currentArrangement();
+      openModal('添加任务', `<div class="modal-subtitle">为当前委托“${esc(arr.name)}”添加运输任务。</div><div class="form-grid cols-4">
+        <label class="form-field span-2"><span class="form-label">任务名称<span class="required">*</span></span><input id="newTaskName" value="华东物流运营中心 / 上海调度组 → 客户收货仓"></label>
+        <label class="form-field"><span class="form-label">运输方式</span><select id="newTaskMode"><option>水运</option><option>汽运</option><option>铁运</option><option>空运</option></select></label>
+        <label class="form-field"><span class="form-label">装运类别</span><select><option>散货</option><option>件杂货</option><option>集装箱</option></select></label>
+      </div>`, `<button class="btn" data-close-modal>取消</button><button class="btn btn-primary" id="saveNewTask">添加</button>`);
+      $('saveNewTask').addEventListener('click', () => {
+        const name = $('newTaskName').value.trim();
+        if (!name) { toast('请填写任务名称', 'warn'); return; }
+        const mode = $('newTaskMode').value;
+        const id = `t-${Date.now()}`;
+        arr.tasks.push({id, no:`LST${new Date().getTime()}`, name, category:'散货', status:'待确认', mode, template:`钢铁集团${mode}散货任务模板`, resource:`RS${new Date().getTime()}`});
+        state.activeTaskId = id;
+        state.expandedTasks.add(id);
+        state.taskTabs[id] = 'line';
+        closeModal(); renderAll(); toast('任务已添加');
+        setTimeout(() => $(`task-${id}`)?.scrollIntoView({block:'start', behavior:'smooth'}), 30);
+      });
+    }
+
+    document.addEventListener('click', event => {
+      const viewButton = event.target.closest('[data-view]');
+      if (viewButton) { switchView(viewButton.dataset.view); return; }
+
+      const closeDrawerButton = event.target.closest('[data-close-drawer]');
+      if (closeDrawerButton) { closeDrawer(); return; }
+      const closeModalButton = event.target.closest('[data-close-modal]');
+      if (closeModalButton) { closeModal(); return; }
+
+      const collapse = event.target.closest('[data-collapse]');
+      if (collapse) {
+        const card = $(collapse.dataset.collapse);
+        if (!card) return;
+        card.classList.toggle('collapsed');
+        const key = collapse.dataset.collapse === 'baseInfoCard' ? 'baseInfo' : collapse.dataset.collapse;
+        if (card.classList.contains('collapsed')) state.collapsedCards.add(key); else state.collapsedCards.delete(key);
+        return;
+      }
+
+      const arrangementNode = event.target.closest('[data-arrangement]');
+      if (arrangementNode && !event.target.closest('[data-service-action]')) {
+        const taskNode = event.target.closest('[data-task]');
+        state.arrangementId = arrangementNode.dataset.arrangement;
+        const arr = currentArrangement();
+        if (taskNode) {
+          state.activeTaskId = taskNode.dataset.task;
+          state.expandedTasks.add(state.activeTaskId);
+          state.taskTabs[state.activeTaskId] ||= 'line';
+        } else if (!arr.tasks.some(t => t.id === state.activeTaskId)) {
+          state.activeTaskId = arr.tasks[0]?.id || '';
+        }
+        renderAll();
+        if (state.view !== 'arrangement') switchView('arrangement');
+        if (taskNode) setTimeout(() => $(`task-${state.activeTaskId}`)?.scrollIntoView({block:'start', behavior:'smooth'}), 30);
+        return;
+      }
+
+      const quick = event.target.closest('[data-quick]');
+      if (quick) {
+        const type = quick.dataset.quick;
+        if (type === 'contract') showContractDrawer();
+        if (type === 'approval') showApprovalDrawer();
+        if (type === 'attachments') showAttachmentsDrawer();
+        if (type === 'history') showHistoryDrawer();
+        if (type === 'submit') confirmAction('提交审批', '提交后当前委托进入审批流程，审批期间不可修改。确认提交？', () => toast('委托已提交审批', 'success'), false);
+        if (type === 'copy') toast('已复制当前委托，可在列表页查看副本');
+        if (type === 'delete') confirmAction('删除委托', '删除后当前委托及其任务将从执行结构中移除，该操作不可恢复。', () => {
+          const idx = arrangements.findIndex(a => a.id === state.arrangementId);
+          if (idx >= 0) arrangements.splice(idx, 1);
+          if (!arrangements.length) arrangements.push({id:'a-empty', name:'新建委托', code:'LMT-DRAFT', version:'V1.0', status:'创建', statusClass:'status-draft', source:'控制台', sales:'—', dept:'—', unit:'—', accounting:'—', company:'—', created:'—', updated:'—', base:{legal:'',type:'我司委托',supplier:'',merchant:'',feedback:'协同反馈',sourceType:'',sourceNo:'',org:'',orgPerson:'',remark:'',report:''},tasks:[]});
+          state.arrangementId = arrangements[0].id;
+          state.activeTaskId = arrangements[0].tasks[0]?.id || '';
+          renderAll(); toast('委托已删除');
+        });
+        return;
+      }
+
+      const taskTab = event.target.closest('[data-task-tab]');
+      if (taskTab) {
+        const task = currentArrangement().tasks.find(t => t.id === taskTab.dataset.taskId);
+        if (!task) return;
+        state.taskTabs[task.id] = taskTab.dataset.taskTab;
+        state.activeTaskId = task.id;
+        renderArrangementBody();
+        return;
+      }
+
+      const taskAction = event.target.closest('[data-task-action]');
+      if (taskAction) {
+        const taskId = taskAction.dataset.taskId;
+        const arr = currentArrangement();
+        const task = arr.tasks.find(t => t.id === taskId);
+        if (!task) return;
+        const action = taskAction.dataset.taskAction;
+        if (action === 'collapse') {
+          state.activeTaskId = task.id;
+          if (state.expandedTasks.has(task.id)) state.expandedTasks.delete(task.id); else state.expandedTasks.add(task.id);
+          renderAll();
+          setTimeout(() => $(`task-${task.id}`)?.scrollIntoView({block:'nearest'}), 20);
+        }
+        if (action === 'reference') openModal('引用表单', `<div class="modal-subtitle">选择可复用表单模板，引用后将带入当前任务。</div><div class="form-grid cols-4"><label class="form-field"><span class="form-label">表单模板</span><select><option>钢铁集团水运散货任务模板</option><option>标准件杂货任务模板</option></select></label><label class="form-field"><span class="form-label">引用范围</span><select><option>全部任务信息</option><option>仅基础信息</option></select></label></div>`, `<button class="btn" data-close-modal>取消</button><button class="btn btn-primary" id="confirmReference">引用</button>`);
+        if (action === 'copy') toast('已复制任务，等待生成任务副本');
+        if (action === 'delete') confirmAction('删除任务', `确认删除任务“${esc(task.name)}”？删除后不可恢复。`, () => { arr.tasks = arr.tasks.filter(t => t.id !== task.id); state.activeTaskId = arr.tasks[0]?.id || ''; renderAll(); toast('任务已删除'); });
+        if (action === 'unlink') confirmAction('解除关联', '解除后将断开当前任务与下游资源的关联，是否继续？', () => toast('已解除关联', 'warn'), false);
+        return;
+      }
+
+      const serviceAction = event.target.closest('[data-service-action]');
+      if (serviceAction) {
+        const id = serviceAction.dataset.id;
+        const item = services.find(s => s.id === id);
+        const action = serviceAction.dataset.serviceAction;
+        if (action === 'detail') showServiceDetail(id);
+        if (action === 'version') toast(`已打开 ${id} 的版本维护入口`);
+        if (action === 'copy') toast(`已复制服务要求 ${id}`);
+        if (action === 'resource') toast(`查看 ${id} 的资源分配`);
+        if (action === 'finish') confirmAction('完结服务要求', `确认完结服务要求 ${id}？`, () => { if (item) { item.status='完结'; item.statusClass='status-draft'; } renderServices(); toast('服务要求已完结'); }, false);
+        return;
+      }
+
+      const pageButton = event.target.closest('button');
+      if (pageButton && pageButton.id === 'createRequirement') { openCreateRequirement(); return; }
+      if (pageButton && pageButton.id === 'addArrangement') { openAddArrangement(); return; }
+      if (pageButton && pageButton.id === 'addTask') { openAddTask(); return; }
+      if (pageButton && pageButton.id === 'pageMore') { showOperationDrawer(); return; }
+      if (pageButton && pageButton.id === 'footerAddTask') { openAddTask(); return; }
+    });
+    document.addEventListener('change', event => {
+      if (event.target.id === 'serviceCheckAll') {
+        const checked = event.target.checked;
+        services.forEach(item => checked ? state.selectedServices.add(item.id) : state.selectedServices.delete(item.id));
+        renderServices();
+        return;
+      }
+      if (event.target.classList.contains('service-check')) {
+        const id = event.target.dataset.id;
+        if (event.target.checked) state.selectedServices.add(id); else state.selectedServices.delete(id);
+        renderServices();
+      }
+    });
+
+    if ($('viewRelatedOrder')) $('viewRelatedOrder').addEventListener('click', () => toast('原型中已模拟跳转关联客户订单'));
+    if ($('selectCargo')) $('selectCargo').addEventListener('click', () => toast('原型中已模拟打开商品选择弹窗'));
+
+    $('completeDemand').addEventListener('click', () => {
+      confirmAction('完结需求', '完结后需求将进入已完结状态，后续不可继续编辑。确认完结当前物流需求？', () => {
+        const pill = document.querySelector('.page-title-row .status-pill');
+        pill.className = 'status-pill status-success';
+        pill.textContent = '已完结';
+        $('completeDemand').disabled = true;
+        toast('物流需求已完结');
+      }, false);
+    });
+    $('deleteDemand').addEventListener('click', () => {
+      confirmAction('删除需求', '该操作将删除当前物流需求及其关联的委托和任务，无法恢复。确认删除？', () => {
+        toast('原型中已模拟删除需求', 'warn');
+      });
+    });
+    $('backToList').addEventListener('click', () => toast('已模拟返回物流需求列表'));
+    $('externalAction').addEventListener('click', () => toast('外部动作已触发', 'warn'));
+    document.querySelectorAll('[data-nav]').forEach(item => item.addEventListener('click', () => toast(`已选择：${item.dataset.nav}`)));
+    if ($('terminateRequirement')) $('terminateRequirement').addEventListener('click', () => {
+      if (!state.selectedServices.size) { toast('请先选择服务要求', 'warn'); return; }
+      confirmAction('终止服务要求', `确认终止已选择的 ${state.selectedServices.size} 条服务要求？`, () => {
+        services.forEach(item => { if (state.selectedServices.has(item.id)) { item.status = '已终止'; item.statusClass = 'status-warn'; } });
+        state.selectedServices.clear(); renderServices(); toast('服务要求已终止');
+      }, false);
+    });
+    if ($('deleteRequirement')) $('deleteRequirement').addEventListener('click', () => {
+      if (!state.selectedServices.size) { toast('请先选择服务要求', 'warn'); return; }
+      confirmAction('删除服务要求', `确认删除已选择的 ${state.selectedServices.size} 条服务要求？`, () => {
+        services = services.filter(item => !state.selectedServices.has(item.id));
+        state.selectedServices.clear(); renderServices(); toast('服务要求已删除');
+      });
+    });
+    $('drawerOverlay').addEventListener('click', event => { if (event.target === $('drawerOverlay')) closeDrawer(); });
+    $('modalOverlay').addEventListener('click', event => { if (event.target === $('modalOverlay')) closeModal(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeDrawer(); closeModal(); } });
+
+    renderAll();
+    switchView('requirement');
+  </script>
+</body>
+</html>
+
+
+

@@ -199,7 +199,7 @@ function renderList(){
     </section>
     <section class="table-card">
       <div class="status-tabs">
-        ${statusTabs.map(([id,label,count])=>`<button class="status-tab ${state.statusTab===id?'active':''}" data-status-tab="${id}">${label}(${count})</button>`).join('')}${MULTI_ROUTE_VIEW?'<span class="list-mode-hint">多线路 · 双击行进入详情</span>':''} 
+        ${statusTabs.map(([id,label,count])=>`<button class="status-tab ${state.statusTab===id?'active':''}" data-status-tab="${id}">${label}(${count})</button>`).join('')}${MULTI_ROUTE_VIEW?'<span class="list-mode-hint">多线路 · 双击行进入详情</span>':''}
         <div class="status-spacer"></div>
         <div class="bulk-actions">
           <button class="btn danger" ${selectedCount?'':'disabled'}>删除</button>
@@ -1581,5 +1581,3 @@ document.addEventListener('dblclick',event=>{
   window.location.href=prototypeUrl(prototypeDetailFile(mode),{no:row.dataset.rowId,mode});
 },true);
 render();
-
-

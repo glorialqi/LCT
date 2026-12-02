@@ -1841,6 +1841,7 @@ const goodsServiceRequirementMap={
   ]
 };
 function goodsServiceRequirementsFor(route){
+  if(route&&Array.isArray(route.requirements)&&route.requirements.length)return route.requirements;
   const key=route&&route.id;
   if(goodsServiceRequirementMap[key])return goodsServiceRequirementMap[key];
   return [{no:'FW202611180001',serviceType:'运输',origin:route?.origin||'—',destination:route?.destination||'—',transportType:route?.transportType||route?.mode||'水运',loadType:route?.loadType||'集装箱',detail:route?.detail||`ETD ${route?.etd||'—'}；ETA ${route?.eta||'—'}；服务条款 ${route?.originTerm||'—'}-${route?.destinationTerm||'—'}`}];
@@ -2175,6 +2176,3 @@ render();
   <script src="../assets/logistics-demand-arrangement-ui.js?v=20261118h"></script>
 </body>
 </html>
-
-
-

@@ -135,8 +135,7 @@
       disableText(['手动拉入', '人工分配', '删除', '完结', '取消完结', '确认拉入工作台'], 'trade.pull', '维护贸易合同待办');
     }
     if (!can('trade.generate')) {
-      disableText(['生成物流需求'], 'trade.generate', '生成物流需求');
-      disableControl(document.getElementById('confirmDemandButton'), 'trade.generate', '生成物流需求');
+      disableText(['生成订舱单'], 'trade.generate', '生成订舱单');
     }
   }
 

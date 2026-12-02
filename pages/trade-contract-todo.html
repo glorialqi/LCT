@@ -2722,6 +2722,49 @@
     @media (max-width: 1100px) {
       .logistics-drawer { width: 100vw; min-width: 0; }
     }
+    #logisticsModal .logistics-drawer { max-width: 100%; }
+    #logisticsModal .logistics-drawer.is-booking-list { width: 640px; min-width: 0; }
+    .booking-contract-context { margin: 4px 0 12px; color: #475569; font-size: 12px; }
+    .booking-table-wrap, .booking-detail-fields {
+      background: #fff;
+      border: 1px solid var(--ct-line);
+      border-radius: 6px;
+    }
+    .booking-table-wrap { overflow-x: auto; }
+    #logisticsModal .booking-table { width: 100%; font-size: 12px !important; }
+    #logisticsModal .booking-table th, #logisticsModal .booking-table td {
+      padding: 8px 12px !important;
+      text-align: left;
+    }
+    #logisticsModal .booking-table th { height: 36px !important; border-right: 0 !important; color: #475569; }
+    #logisticsModal .booking-table tr:last-child td { border-bottom: 0 !important; }
+    #logisticsModal .booking-table .booking-qty { text-align: right; white-space: nowrap; }
+    .booking-number {
+      min-height: 28px;
+      color: var(--ct-blue);
+      font-weight: 600;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .booking-number:hover { color: var(--ct-blue-hover); text-decoration: underline; }
+    .booking-number:focus-visible { outline: 2px solid var(--ct-blue); outline-offset: 2px; }
+    .booking-state, .booking-created { white-space: nowrap; }
+    .booking-state .logistics-demand-status.processing { color: #8a5a00; }
+    .booking-state .logistics-demand-status.done { color: #047857; }
+    #logisticsModal .booking-table .booking-empty { text-align: center; padding: 20px 12px !important; color: #475569 !important; }
+    .booking-detail-fields {
+      padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px 16px;
+    }
+    .booking-detail-fields dt { color: #475569; font-size: 12px; }
+    .booking-detail-fields dd { margin: 3px 0 0; font-size: 13px; color: var(--ct-text); overflow-wrap: anywhere; }
+    .booking-section-title { margin: 16px 0 8px; font-size: 13px; font-weight: 600; }
+    .logistics-drawer-footer .booking-back { margin-right: auto; }
+    @media (prefers-reduced-motion: reduce) {
+      #logisticsModal .logistics-drawer { animation: none; }
+    }
     /* One-screen logistics demand form at all screen sizes */
 
       #generateDemandModal { padding: 8px !important; }
@@ -3644,14 +3687,14 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
     </div>
   </div>
 
-  <!-- Modal 3: 生成服务要求 -->
+  <!-- Modal 3: 生成订舱单 -->
   <div id="generateDemandModal" class="fixed inset-0 z-50 modal-backdrop hidden flex items-center justify-center" onclick="handleGenerateDemandBackdrop(event)">
     <div class="generate-demand-shell" role="dialog" aria-modal="true" aria-labelledby="generateDemandTitle">
       <header class="generate-demand-header">
         <div class="generate-demand-title">
           <span class="generate-demand-title-icon"><i data-lucide="ship-wheel"></i></span>
           <div class="generate-demand-title-row">
-            <h3 id="generateDemandTitle">生成服务要求</h3>
+            <h3 id="generateDemandTitle">生成订舱单</h3>
             <div id="demandRiskBar" class="generate-demand-risk-wrap" style="display:none">
               <span id="demandRiskBadge" class="generate-demand-risk-tag" tabindex="0" aria-describedby="demandRiskTooltip">临期预警</span>
               <div id="demandRiskTooltip" class="generate-demand-risk-tooltip" role="tooltip">
@@ -3856,68 +3899,64 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
         </div>
         <div class="generate-demand-actions">
           <button type="button" onclick="closeModal('generateDemandModal')">取消</button>
-          <button type="button" id="confirmDemandButton" class="primary" onclick="confirmGenerateLogisticsDemand()">生成服务要求</button>
+          <button type="button" id="confirmDemandButton" class="primary" onclick="confirmGenerateLogisticsDemand()">生成订舱单</button>
         </div>
       </footer>
     </div>
   </div>
 
-  <!-- Drawer 4: 查看关联服务要求 -->
+  <!-- Drawer 4: 订舱单列表与详情 -->
   <div id="logisticsModal" class="fixed inset-0 z-40 modal-backdrop hidden flex" onclick="handleLogisticsDrawerBackdrop(event)">
-    <aside class="logistics-drawer" role="dialog" aria-modal="true" aria-labelledby="logisticsDrawerTitle">
+    <aside class="logistics-drawer is-booking-list" role="dialog" aria-modal="true" aria-labelledby="logisticsDrawerTitle" onkeydown="handleLogisticsDrawerKeydown(event)">
       <header class="logistics-drawer-header">
         <div class="logistics-drawer-title">
-          <span class="logistics-drawer-title-icon"><i data-lucide="clipboard-list"></i></span>
-          <div>
-            <div class="logistics-drawer-title-row">
-              <h3 id="logisticsDrawerTitle">关联服务要求</h3>
-              <div class="logistics-drawer-inline-stats">
-                <span><strong id="logisticsCount">0</strong> 个服务要求</span>
-                <span><strong id="logisticsServiceCount">0</strong> 张物流委托</span>
-
-              </div>
-            </div>
-          </div>
+          <h3 id="logisticsDrawerTitle" tabindex="-1">订舱单列表</h3>
         </div>
-        <button type="button" onclick="closeModal('logisticsModal')" class="logistics-drawer-close" title="关闭"><i data-lucide="x"></i></button>
+        <button type="button" onclick="closeLogisticsDrawer()" class="logistics-drawer-close" aria-label="关闭" title="关闭"><i data-lucide="x"></i></button>
       </header>
 
-      <div class="logistics-drawer-content">
-      <div class="logistics-drawer-summary logistics-summary-scroll">
-        <div class="logistics-summary-top">
-          <div id="logisticsModalContractFields" class="logistics-summary-fields">
-            <div class="logistics-summary-field">
-              <span id="logisticsModalPrimaryContractLabel">销售合同号</span>
-              <strong class="logistics-contract-no" id="logisticsModalContractNo">-</strong>
-            </div>
-            <div class="logistics-summary-field">
-              <span>业务项目号</span>
-              <strong id="logisticsModalProjectNo">-</strong>
-            </div>
-            <div id="logisticsModalPurchaseContractField" class="logistics-summary-field">
-              <span>采购合同号</span>
-              <strong id="logisticsModalAssociatedContractNo">-</strong>
-            </div>
-            <div class="logistics-summary-field">
-              <span>已下发订舱数量</span>
-              <strong id="logisticsModalAllocatedQty">-</strong>
-            </div>
-            <div class="logistics-summary-field">
-              <span>已安排数量</span>
-              <strong id="logisticsModalArrangedQty">-</strong>
-            </div>
-            <div class="logistics-summary-field">
-              <span>已下发未订舱数量</span>
-              <strong id="logisticsModalPendingQty">-</strong>
-            </div>
+      <div class="logistics-drawer-content" id="logisticsDrawerContent">
+        <div id="bookingListView">
+          <p id="bookingContractContext" class="booking-contract-context"></p>
+          <div class="booking-table-wrap">
+            <table class="booking-table" aria-labelledby="logisticsDrawerTitle">
+              <thead>
+                <tr>
+                  <th scope="col">订舱单号</th>
+                  <th scope="col">商品中文名</th>
+                  <th scope="col" class="booking-qty">订舱数量</th>
+                  <th scope="col">状态</th>
+                  <th scope="col">创建时间</th>
+                </tr>
+              </thead>
+              <tbody id="bookingListRows" onclick="handleBookingRowClick(event)"></tbody>
+            </table>
           </div>
-
+        </div>
+        <div id="bookingDetailView" hidden>
+          <dl id="bookingDetailFields" class="booking-detail-fields"></dl>
+          <h4 id="bookingGoodsTitle" class="booking-section-title">商品明细</h4>
+          <div class="booking-table-wrap">
+            <table class="booking-table" aria-labelledby="bookingGoodsTitle">
+              <thead>
+                <tr>
+                  <th scope="col">业务项目号</th>
+                  <th scope="col">商品中文名</th>
+                  <th scope="col" class="booking-qty">订舱数量</th>
+                </tr>
+              </thead>
+              <tbody id="bookingDetailGoods"></tbody>
+            </table>
+          </div>
+          <section id="bookingRelatedServices">
+            <h4 class="booking-section-title">关联服务要求</h4>
+            <div id="logisticsDemandList" class="logistics-demand-list"></div>
+          </section>
         </div>
       </div>
-        <div id="logisticsDemandList" class="logistics-demand-list"></div>
-      </div>
       <footer class="logistics-drawer-footer">
-        <button type="button" onclick="closeModal('logisticsModal')" class="ct-button">关闭</button>
+        <button type="button" id="bookingBackButton" onclick="showBookingList()" class="ct-button booking-back hidden">返回列表</button>
+        <button type="button" onclick="closeLogisticsDrawer()" class="ct-button">关闭</button>
       </footer>
     </aside>
   </div>
@@ -4048,8 +4087,8 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
           freightUnitPrice: '¥390/吨', salesTerms: 'CIF 汉堡', dispatchedByUs: '否', portMiscUnitPrice: '¥55/吨',
           tradeType: '一般贸易', status: '未提交',
           goodsLines: [
-            { projectNo: 'PRJ-2026-004', name: '汽车用橡胶密封件', contractQty: 720, unit: '吨' },
-            { projectNo: 'PRJ-2026-005', name: '耐高温橡胶密封圈', contractQty: 480, unit: '吨' }
+            { projectNo: 'PRJ-2026-004', name: '热轧卷板', contractQty: 720, unit: '吨' },
+            { projectNo: 'PRJ-2026-005', name: '花纹卷板', contractQty: 480, unit: '吨' }
           ]
         },
         {
@@ -4060,7 +4099,7 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
           freightUnitPrice: '¥520/吨', salesTerms: 'CFR 鹿特丹', dispatchedByUs: '是', portMiscUnitPrice: '¥78/吨',
           tradeType: '一般贸易', status: '未提交',
           goodsLines: [
-            { projectNo: 'PRJ-2026-006', name: '工业精密轴承 6205', contractQty: 850, unit: '吨' }
+            { projectNo: 'PRJ-2026-006', name: '花纹卷板', contractQty: 850, unit: '吨' }
           ]
         },
       ],
@@ -4088,12 +4127,12 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
           expanded: true,
           projectNos: ['PRJ-2026-001', 'PRJ-2026-010'],
           goodsLines: [
-            { projectNo: 'PRJ-2026-001', goodscode:"G-01",name: '高密度聚乙烯 HDPE-5000S', autoAllocated: 2800, manualIn: 300, manualOut: 100, allocatable: 3000, allocated: 2000, proposed: 1000, unit: '吨' },
-            { projectNo: 'PRJ-2026-010', goodscode:"G-02",name: '线性低密度聚乙烯 LLDPE-7042', autoAllocated: 1800, manualIn: 200, manualOut: 0, allocatable: 2000, allocated: 1200, proposed: 800, unit: '吨' }
+            { projectNo: 'PRJ-2026-001', goodscode:"G-01",name: '热轧卷板', autoAllocated: 2800, manualIn: 300, manualOut: 100, allocatable: 3000, allocated: 2000, proposed: 1000, unit: '吨' },
+            { projectNo: 'PRJ-2026-010', goodscode:"G-02",name: '花纹卷板', autoAllocated: 1800, manualIn: 200, manualOut: 0, allocatable: 2000, allocated: 1200, proposed: 800, unit: '吨' }
           ],
           logisticsDemands: [
-            { demandNo: 'LR-20260220-001', status: '处理中', scope: '海运门到门', goodsName: 'HDPE-5000S', goodsDescription: '高密度聚乙烯 HDPE-5000S（2000 吨）', qty: 2000, weight: '2000.00', volume: '3500.00', salesman: '张伟', department: '国际业务二部', operationOrg: '建发物流华东作业中心', operationOrgPerson: '周凯', createdAt: '2026-02-20 10:32', latestShipmentDate: '2026-03-15' },
-            { demandNo: 'LR-20260221-006', status: '已接单', scope: '海运订舱 / 港到港', goodsName: 'LLDPE-7042', goodsDescription: '线性低密度聚乙烯 LLDPE-7042（1200 吨）', qty: 1200, weight: '1200.00', volume: '2100.00', salesman: '张伟', department: '国际业务二部', operationOrg: '建发物流华东作业中心', operationOrgPerson: '周凯', createdAt: '2026-02-21 09:18', latestShipmentDate: '2026-03-31', goodsDetails: [{ name: '线性低密度聚乙烯 LLDPE-7042', qty: 1200, unit: '吨' }] }
+            { demandNo: 'LR-20260220-001', status: '处理中', scope: '海运门到门', goodsName: '热轧卷板', goodsDescription: '热轧卷板（2000 吨）', qty: 2000, weight: '2000.00', volume: '3500.00', salesman: '张伟', department: '国际业务二部', operationOrg: '建发物流华东作业中心', operationOrgPerson: '周凯', createdAt: '2026-02-20 10:32', latestShipmentDate: '2026-03-15', goodsDetails: [{ projectNo: 'PRJ-2026-001', name: '热轧卷板', qty: 2000, unit: '吨' }] },
+            { demandNo: 'LR-20260221-006', status: '已接单', scope: '海运订舱 / 港到港', goodsName: '花纹卷板', goodsDescription: '花纹卷板（1200 吨）', qty: 1200, weight: '1200.00', volume: '2100.00', salesman: '张伟', department: '国际业务二部', operationOrg: '建发物流华东作业中心', operationOrgPerson: '周凯', createdAt: '2026-02-21 09:18', latestShipmentDate: '2026-03-31', goodsDetails: [{ projectNo: 'PRJ-2026-010', name: '花纹卷板', qty: 1200, unit: '吨' }] }
           ]
         },
         {
@@ -4114,8 +4153,8 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
           proposedQty: 2500,
           expanded: false,
           goodsLines: [
-            { goodscode:"G-01",name: '高密度聚乙烯 HDPE-5000S', allocatable: 1500, allocated: 0, proposed: 1500, unit: '吨' },
-            { goodscode:"G-02",name: '线性低密度聚乙烯 LLDPE-7042', allocatable: 1000, allocated: 0, proposed: 1000, unit: '吨' }
+            { goodscode:"G-01",name: '热轧卷板', allocatable: 1500, allocated: 0, proposed: 1500, unit: '吨' },
+            { goodscode:"G-02",name: '花纹卷板', allocatable: 1000, allocated: 0, proposed: 1000, unit: '吨' }
           ],
           logisticsDemands: []
         },
@@ -4130,17 +4169,17 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
           supplier: '浙江巨化集团',
           salesman: '刘洋 (化工部)',
           status: '已安排',
-          riskFlag: '已有关联服务要求',
+          riskFlag: '已有关联订舱单',
           pullType: 'AUTO',
           allocatableQty: 800,
           allocatedQty: 800,
           proposedQty: 0,
           expanded: false,
           goodsLines: [
-            { name: '工业制冷剂 R134a', allocatable: 800, allocated: 800, proposed: 0, unit: '吨' }
+            { name: '花纹卷板', allocatable: 800, allocated: 800, proposed: 0, unit: '吨' }
           ],
           logisticsDemands: [
-            { demandNo: 'LR-20260222-089', status: '已接单', scope: '陆运+报关', goodsName: '工业制冷剂 R134a', goodsDescription: '工业制冷剂 R134a（800 吨）', qty: 800, weight: '1600.00', volume: '1200.00', salesman: '刘洋', department: '化工业务部', operationOrg: '建发物流华南作业中心', operationOrgPerson: '高原' }
+            { demandNo: 'LR-20260222-089', status: '已接单', scope: '陆运+报关', goodsName: '花纹卷板', goodsDescription: '花纹卷板（800 吨）', qty: 800, weight: '1600.00', volume: '1200.00', salesman: '刘洋', department: '化工业务部', operationOrg: '建发物流华南作业中心', operationOrgPerson: '高原' }
           ]
         },
         {
@@ -4161,7 +4200,7 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
           proposedQty: 900,
           expanded: false,
           goodsLines: [
-            { goodscode:"G-01",name: '高密度聚乙烯 HDPE-5000S', allocatable: 900, allocated: 0, proposed: 900, unit: '吨' }
+            { goodscode:"G-01",name: '热轧卷板', allocatable: 900, allocated: 0, proposed: 900, unit: '吨' }
           ],
           logisticsDemands: []
         },
@@ -4183,7 +4222,7 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
           proposedQty: 600,
           expanded: false,
           goodsLines: [
-            { projectNo: 'PRJ-2026-010', goodscode:"G-02", name: '线性低密度聚乙烯 LLDPE-7042', allocatable: 600, allocated: 0, proposed: 600, unit: '吨' }
+            { projectNo: 'PRJ-2026-010', goodscode:"G-02", name: '花纹卷板', allocatable: 600, allocated: 0, proposed: 600, unit: '吨' }
           ],
           logisticsDemands: []
         },
@@ -4205,7 +4244,7 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
           proposedQty: 450,
           expanded: false,
           goodsLines: [
-            { name: '目的港库存-特种合金钢材', allocatable: 450, allocated: 0, proposed: 450, unit: '托' }
+            { name: '热轧卷板', allocatable: 450, allocated: 0, proposed: 450, unit: '托' }
           ],
           logisticsDemands: []
         }
@@ -4437,7 +4476,7 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
       item.projectNos = [...new Set(lines.map(line => line.projectNo || item.projectNo).filter(Boolean))];
     }
 
-    // 合同下全部商品明细行都已完结时才把合同标记为已关闭（供行内“生成服务要求”等合同级校验使用）
+    // 合同下全部商品明细行都已完结时才把合同标记为已关闭（供行内“生成订舱单”等合同级校验使用）
     function syncItemClosedState(item) {
       const rows = getWorkbenchGoodsRows(item);
       const allClosed = rows.length > 0 && rows.every(row => row.goods?.closed === true);
@@ -4500,12 +4539,12 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
           impact: '当前可订舱数量不足，继续安排可能导致数量超配。',
           suggestion: '请核对采购合同可用数量、已订舱数量及人工分配记录，修正数量后再继续处理。'
         },
-        '已有关联服务要求': {
-          title: '已有关联服务要求',
-          description: '当前合同已存在未作废的关联服务要求。',
-          trigger: '存在状态不为“作废”的关联服务要求。',
-          impact: '该合同不允许重复生成服务要求，避免重复订舱。',
-          suggestion: '请先查看并处理已有服务要求；如需重新生成，请先手动删除或作废原服务要求。'
+        '已有关联订舱单': {
+          title: '已有关联订舱单',
+          description: '当前合同已存在未作废的订舱单。',
+          trigger: '存在状态不为“作废”的订舱单。',
+          impact: '该合同不允许重复生成订舱单。',
+          suggestion: '请先处理已有订舱单。如需重新生成，请先作废原订舱单。'
         },
         '贸易合同号变更': {
           title: '贸易合同号变更',
@@ -4792,8 +4831,8 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
           <td>${escapeHtml(getSourceTypeLabel(item))}</td>
           <td class="ct-freeze-right ct-freeze-action" style="text-align:center">
             <div class="ct-action-stack">
-              <button onclick="generateLogisticsDemand('${item.id}')" class="ct-row-action" title="生成服务要求">生成服务要求</button>
-              <button onclick="openLogisticsDemandModal('${item.id}')" class="ct-row-action" title="查看服务要求">查看服务要求(${item.logisticsDemands.length})</button>
+              <button type="button" onclick="generateLogisticsDemand('${item.id}')" class="ct-row-action" title="生成订舱单">生成订舱单</button>
+              <button type="button" onclick="openLogisticsDemandModal('${item.id}', this)" class="ct-row-action" title="查看订舱单" aria-haspopup="dialog">查看订舱单(${getVisibleBookingOrders(item).length})</button>
             </div>
           </td>
         `;
@@ -4908,7 +4947,7 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
       }
       const selectedRows = getSelectedWorkbenchRows();
       if (selectedRows.some(row => row.item.logisticsDemands.some(demand => demand.status !== '作废'))) {
-        showToast('整批拦截：所选商品明细行存在未作废服务要求，不能删除', 'danger');
+        showToast('整批拦截：所选商品明细行存在未作废订舱单，不能删除', 'danger');
         return;
       }
 
@@ -4980,7 +5019,7 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
       }
       const selectedRows = getSelectedWorkbenchRows();
       if (selectedRows.some(row => row.item.logisticsDemands.some(demand => demand.status !== '作废'))) {
-        showToast('整批拦截：所选商品明细行存在未作废服务要求，不能完结', 'danger');
+        showToast('整批拦截：所选商品明细行存在未作废订舱单，不能完结', 'danger');
         return;
       }
       selectedRows.forEach(row => {
@@ -5083,14 +5122,7 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
       lines: []
     };
 
-    let activeLogisticsContext = {
-      itemId: '',
-      item: null,
-      demands: [],
-      taskMap: new Map(),
-      commissionMap: new Map(),
-      serviceRequirementMap: new Map()
-    };
+    let activeLogisticsContext = null;
 
     let activeCommissionContext = null;
     let riskPopoverTrigger = null;
@@ -6168,25 +6200,25 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
 
     function generateLogisticsDemand(id) {
       if (window.PrototypeAccess && !window.PrototypeAccess.can('trade.generate')) {
-        window.PrototypeAccess.deny('生成服务要求');
+        window.PrototypeAccess.deny('生成订舱单');
         return;
       }
       if (!navigator.onLine) {
-        showToast('网络连接已断开，暂时无法生成服务要求。', 'danger');
+        showToast('网络连接已断开，暂时无法生成订舱单。', 'danger');
         return;
       }
       const item = state.items.find(i => i.id === id);
       if (!item) return;
 
       if (item.status === '已关闭') {
-        showToast('已关闭记录必须先取消完结后才能生成服务要求。', 'warning');
+        showToast('已关闭记录必须先取消完结后才能生成订舱单。', 'warning');
         return;
       }
 
 
       const pendingQty = getPendingQty(item);
       if (pendingQty <= 0) {
-        showToast('当前合同待订舱数量不足，无法生成服务要求', 'warning');
+        showToast('当前合同待订舱数量不足，无法生成订舱单', 'warning');
         return;
       }
 
@@ -6585,7 +6617,7 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
       const item = activeDemandContext.item;
       if (!item) return;
       const fields = [
-        ['服务要求单号', getDemandContractFieldValue(item, 'demandNo', '提交后自动生成')],
+        ['订舱单号', getDemandContractFieldValue(item, 'demandNo', '提交后自动生成')],
         ['委托方经营单位', getDemandContractFieldValue(item, 'operatingUnit')],
         ['委托方核算组', getDemandContractFieldValue(item, 'accountingGroup')],
         ['委托方部门', getDemandContractFieldValue(item, 'department')],
@@ -6636,7 +6668,7 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
           <tr>
             <td colspan="9" class="demand-goods-empty">
               <i data-lucide="package-x"></i>
-              暂无可生成服务要求的商品明细
+              暂无可生成订舱单的商品明细
             </td>
           </tr>
         `;
@@ -6784,39 +6816,45 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
     }
     function confirmGenerateLogisticsDemand() {
       if (window.PrototypeAccess && !window.PrototypeAccess.can('trade.generate')) {
-        window.PrototypeAccess.deny('生成服务要求');
+        window.PrototypeAccess.deny('生成订舱单');
         return;
       }
       const injectedFailure = window.PrototypeRuntime && window.PrototypeRuntime.consumeFailure('logisticsGenerate');
       if (injectedFailure === 'timeout') {
-        showToast('生成服务要求请求超时，当前填写内容已保留，请重试。', 'danger');
+        showToast('生成订舱单请求超时，当前填写内容已保留，请重试。', 'danger');
         return;
       }
       if (!navigator.onLine) {
-        showToast('网络连接已断开，服务要求尚未生成，请恢复网络后重试。', 'danger');
+        showToast('网络连接已断开，订舱单尚未生成，请恢复网络后重试。', 'danger');
         return;
       }
       const item = activeDemandContext.item;
       if (!item) return;
       if (!validateDemandForm()) return;
       if (item.status === '已关闭') {
-        showToast('已关闭记录必须先取消完结后才能生成服务要求。', 'warning');
+        showToast('已关闭记录必须先取消完结后才能生成订舱单。', 'warning');
         return;
       }
       if (getPendingQty(item) <= 0) {
-        showToast('当前合同待订舱数量不足，无法生成服务要求', 'warning');
+        showToast('当前合同待订舱数量不足，无法生成订舱单', 'warning');
         closeModal('generateDemandModal');
         return;
       }
 
       if (getRiskLevel(item) === 'risk') {
         const risk = getRiskLabel(item);
-        if (!window.confirm(`当前记录存在“${risk}”，是否确认继续生成服务要求？`)) return;
+        if (!window.confirm(`当前记录存在“${risk}”，是否确认继续生成订舱单？`)) return;
       }
 
       const totalQty = activeDemandContext.lines.reduce((sum, line) => sum + (Number(line.demandQty) || 0), 0);
       const unit = item.goodsLines?.[0]?.unit || '吨';
-      const newDemandNo = 'LR-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.floor(100 + Math.random() * 900);
+      const createdAt = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Shanghai' }).format(new Date());
+      const demandPrefix = 'LR-' + createdAt.slice(0, 10).replace(/-/g, '') + '-';
+      const lastSequence = state.items.flatMap(contract => contract.logisticsDemands).reduce((max, demand) => {
+        if (!demand.demandNo?.startsWith(demandPrefix)) return max;
+        return Math.max(max, Number(demand.demandNo.slice(demandPrefix.length)) || 0);
+      }, 0);
+      const newDemandNo = demandPrefix + String(lastSequence + 1).padStart(3, '0');
       const routePayload = getDemandRoutePayload();
       const organizationPayload = getDemandOrganizationPayload();
       const demandLines = activeDemandContext.lines.map(line => ({
@@ -6833,6 +6871,7 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
       item.logisticsDemands.push({
         demandNo: newDemandNo,
         status: '已提单',
+        createdAt,
         scope: '全流程物流订舱',
         goodsName: demandLines.length > 1 ? `${demandLines[0].goodsName} 等多个` : demandLines[0].goodsName,
         goodsDescription: demandLines.map(line => `${line.goodsName}（${formatQty(line.standardQty, line.unit)}）`).join('；'),
@@ -6870,7 +6909,7 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
       item.status = getDisplayStatus(item);
 
       closeModal('generateDemandModal');
-      showToast(`成功为主表 [${getMainContractNo(item)}] 生成服务要求：${newDemandNo}`, 'success');
+      showToast(`已为合同 [${getMainContractNo(item)}] 生成订舱单：${newDemandNo}`, 'success');
       renderWorkbenchTable();
     }
 
@@ -6893,68 +6932,117 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
         }
       });
 
-      if (count > 0) showToast(`批量处理完成！已为 ${count} 条合同生成服务要求`, 'success');
+      if (count > 0) showToast(`批量处理完成！已为 ${count} 条合同生成订舱单`, 'success');
       else showToast('选中的合同不满足生成条件（待订舱数量不足或已关闭）', 'warning');
     }
 
-    function openLogisticsDemandModal(id) {
+    function getVisibleBookingOrders(item) {
+      return (item.logisticsDemands || []).filter(demand => demand.status !== '作废');
+    }
+
+    function openLogisticsDemandModal(id, trigger) {
       const item = state.items.find(i => i.id === id);
       if (!item) return;
 
       activeLogisticsContext = {
-        itemId: id,
         item,
-        demands: item.logisticsDemands || [],
-        taskMap: new Map(),
-        commissionMap: new Map(),
-        serviceRequirementMap: new Map()
+        trigger,
+        bookingButton: null,
+        listScrollTop: 0
       };
 
-      const isPurchaseContract = state.currentTab === 'dest' || item.type === 'dest';
-      const projectDisplay = getProjectDisplay(item) || '-';
-      const mainContractNo = getMainContractNo(item) || '-';
-      const associatedContractNo = getAssociatedContractNo(item) || '-';
-      const qtyUnit = item.goodsLines?.[0]?.unit || "吨";
-      const allocatedQty = formatQty(getAllocatedQty(item), qtyUnit);
-      const pendingQty = formatQty(getPendingQty(item), qtyUnit);
-      const visibleDemands = (item.logisticsDemands || []).filter(demand => demand.status !== '作废');
-      const serviceRequirements = visibleDemands.flatMap((demand, index) => getLogisticsDemandViewModel(demand, item, index).serviceRequirements);
-      const arrangedTotal = serviceRequirements.reduce((sum, requirement) => sum + getServiceRequirementQuantityMetrics(requirement).arranged, 0);
-      const arrangedQty = formatQty(arrangedTotal, qtyUnit);
-      const contractFields = document.getElementById('logisticsModalContractFields');
-      const purchaseContractField = document.getElementById('logisticsModalPurchaseContractField');
-      document.getElementById('logisticsModalPrimaryContractLabel').textContent = isPurchaseContract ? '采购合同号' : '销售合同号';
-      document.getElementById('logisticsModalContractNo').textContent = mainContractNo;
-      document.getElementById('logisticsModalContractNo').title = mainContractNo;
-      document.getElementById('logisticsModalProjectNo').textContent = projectDisplay;
-      document.getElementById('logisticsModalProjectNo').title = projectDisplay;
-      document.getElementById('logisticsModalAssociatedContractNo').textContent = associatedContractNo;
-      document.getElementById('logisticsModalAssociatedContractNo').title = associatedContractNo;
-      document.getElementById("logisticsModalAllocatedQty").textContent = allocatedQty;
-      document.getElementById("logisticsModalAllocatedQty").title = allocatedQty;
-      document.getElementById("logisticsModalArrangedQty").textContent = arrangedQty;
-      document.getElementById("logisticsModalArrangedQty").title = arrangedQty;
-      document.getElementById("logisticsModalPendingQty").textContent = pendingQty;
-      if (purchaseContractField) purchaseContractField.style.display = isPurchaseContract ? 'none' : '';
-      if (contractFields) {
-        contractFields.style.gridTemplateColumns = isPurchaseContract
-          ? 'minmax(140px, 1.3fr) minmax(120px, 1fr) minmax(100px, .8fr) minmax(100px, .8fr) minmax(100px, .8fr)'
-          : '';
-      }
-      refreshLogisticsDrawer();
+      const contractLabel = item.type === 'dest' ? '采购合同号' : '销售合同号';
+      document.getElementById('bookingContractContext').textContent = `${contractLabel} ${getMainContractNo(item)}`;
+      const orders = getVisibleBookingOrders(item);
+      document.getElementById('bookingListRows').innerHTML = orders.length
+        ? orders.map(demand => renderBookingListRow(demand, item)).join('')
+        : '<tr><td class="booking-empty" colspan="5">当前合同暂无订舱单</td></tr>';
       openModal('logisticsModal');
-      if (window.lucide) lucide.createIcons();
+      showBookingList();
     }
 
-    function refreshLogisticsDrawer() {
-      const item = activeLogisticsContext.item;
-      if (!item) return;
+    function renderBookingListRow(demand, item) {
+      const goods = getLogisticsDemandGoodsLines(demand, item);
+      const names = [...new Set(goods.map(line => line.name))].join('、');
+      const quantities = new Map();
+      goods.forEach(({ unit, qty }) => quantities.set(unit, (quantities.get(unit) || 0) + qty));
+      const total = [...quantities].map(([unit, qty]) => escapeHtml(formatQty(qty, unit))).join('<br>');
+      return `
+        <tr>
+          <td><button type="button" class="booking-number" data-booking-no="${escapeHtml(demand.demandNo)}">${escapeHtml(demand.demandNo)}</button></td>
+          <td>${escapeHtml(names)}</td>
+          <td class="booking-qty">${total}</td>
+          <td class="booking-state"><span class="logistics-demand-status ${getLogisticsDemandStatusClass(demand.status)}">${escapeHtml(demand.status || '-')}</span></td>
+          <td class="booking-created">${escapeHtml(demand.createdAt || '-')}</td>
+        </tr>
+      `;
+    }
 
+    function showBookingList() {
+      const title = document.getElementById('logisticsDrawerTitle');
+      title.textContent = '订舱单列表';
+      document.querySelector('#logisticsModal .logistics-drawer').classList.add('is-booking-list');
+      document.getElementById('bookingDetailView').hidden = true;
+      document.getElementById('bookingBackButton').classList.add('hidden');
+      document.getElementById('bookingListView').hidden = false;
+      document.getElementById('logisticsDrawerContent').scrollTop = activeLogisticsContext.listScrollTop;
+      (activeLogisticsContext.bookingButton || title).focus({ preventScroll: true });
+    }
 
-      const visibleDemands = (activeLogisticsContext.demands || [])
-        .filter(demand => demand.status !== '作废');
-      const viewModels = visibleDemands.map((demand, index) => getLogisticsDemandViewModel(demand, item, index));
-      const serviceRequirements = viewModels.flatMap(model => model.serviceRequirements);
+    function handleBookingRowClick(event) {
+      const button = event.target.closest('button[data-booking-no]');
+      if (!button) return;
+      const { item } = activeLogisticsContext;
+      const orders = getVisibleBookingOrders(item);
+      const index = orders.findIndex(demand => demand.demandNo === button.dataset.bookingNo);
+      if (index < 0) return;
+
+      activeLogisticsContext.bookingButton = button;
+      const content = document.getElementById('logisticsDrawerContent');
+      activeLogisticsContext.listScrollTop = content.scrollTop;
+      const model = getLogisticsDemandViewModel(orders[index], item, index);
+      renderBookingDetail(model, item);
+
+      const title = document.getElementById('logisticsDrawerTitle');
+      title.textContent = '订舱单详情';
+      document.querySelector('#logisticsModal .logistics-drawer').classList.remove('is-booking-list');
+      document.getElementById('bookingListView').hidden = true;
+      document.getElementById('bookingDetailView').hidden = false;
+      document.getElementById('bookingBackButton').classList.remove('hidden');
+      content.scrollTop = 0;
+      title.focus({ preventScroll: true });
+    }
+
+    function renderBookingDetail({ demand, goodsLines, serviceRequirements }, item) {
+      const route = demand.routeInfo || {};
+      const fields = [
+        ['订舱单号', demand.demandNo],
+        ['订舱单状态', demand.status],
+        ['创建时间', demand.createdAt],
+        ['销售合同号', demand.contractInfo?.salesNo || item.salesNo],
+        ['采购合同号', demand.contractInfo?.purchaseNo || item.purchaseNo],
+        ['服务范围', demand.scope],
+        ['实际起运港', route.originPort],
+        ['实际目的港', route.destinationPort],
+        ['最迟装运日期', route.latestShipmentDate || demand.latestShipmentDate || item.shipmentDeadline],
+        ['业务员', demand.salesman],
+        ['作业组织', demand.operationOrg],
+        ['物流供应商', demand.logisticsSupplier]
+      ];
+      document.getElementById('bookingDetailFields').innerHTML = fields.map(([label, value]) =>
+        `<div><dt>${label}</dt><dd>${escapeHtml(value || '-')}</dd></div>`
+      ).join('');
+      document.getElementById('bookingDetailGoods').innerHTML = goodsLines.map(line => `
+        <tr>
+          <td>${escapeHtml(line.projectNo)}</td>
+          <td>${escapeHtml(line.name)}</td>
+          <td class="booking-qty">${escapeHtml(formatQty(line.qty, line.unit))}</td>
+        </tr>
+      `).join('');
+      renderBookingRelatedServices(serviceRequirements);
+    }
+
+    function renderBookingRelatedServices(serviceRequirements) {
       const commissions = serviceRequirements.flatMap(requirement => requirement.commissions || []);
       const tasks = commissions.flatMap(commission => (commission.tasks || []).map(task => ({
         ...task,
@@ -6981,34 +7069,21 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
         activeLogisticsContext.taskMap.set(key, task);
       });
 
-      document.getElementById('logisticsCount').textContent = serviceRequirements.length;
-      document.getElementById('logisticsServiceCount').textContent = commissions.length;
-
-
-      const demandList = document.getElementById('logisticsDemandList');
-      if (!serviceRequirements.length) {
-        const emptyText = activeLogisticsContext.demands.length
-          ? '当前合同暂无有效服务要求记录。'
-          : '当前贸易合同尚未生成服务要求记录。';
-        demandList.innerHTML = `<div class="logistics-no-data">${emptyText}</div>`;
-      } else {
-        demandList.innerHTML = serviceRequirements.map(renderLogisticsServiceNode).join('');
-      }
-
+      document.getElementById('bookingRelatedServices').hidden = !serviceRequirements.length;
+      document.getElementById('logisticsDemandList').innerHTML = serviceRequirements.map(renderLogisticsServiceNode).join('');
       if (window.lucide) lucide.createIcons();
     }
+
     function getLogisticsDemandGoodsLines(demand, item) {
+      const matchedGoods = item.goodsLines?.find(line => line.name === demand.goodsName);
       const sourceLines = demand.goodsDetails?.length
         ? demand.goodsDetails
-        : (item.goodsLines || []).map(line => ({
-          name: line.name,
-          qty: line.demandQty ?? line.standardQty ?? line.contractQty ?? line.allocatable ?? 0,
-          unit: line.unit || '吨'
-        }));
-      return sourceLines.filter(line => line.name).map(line => ({
-        name: line.name,
-        qty: Number(line.qty ?? line.standardQty ?? line.demandQty ?? 0),
-        unit: line.unit || '吨'
+        : [{ name: demand.goodsName, qty: demand.qty, unit: demand.unit }];
+      return sourceLines.map(line => ({
+        projectNo: line.projectNo || matchedGoods?.projectNo || item.projectNo || '-',
+        name: line.name || line.goodsName || '-',
+        qty: Number(line.qty ?? line.standardQty ?? line.demandQty) || 0,
+        unit: line.unit || matchedGoods?.unit || item.goodsLines?.[0]?.unit || '吨'
       }));
     }
 
@@ -7114,7 +7189,7 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
             operationOrgPerson: '周凯',
             serviceItem: '海运订舱',
             extensionScene: '出口海运 / 整柜',
-            goodsLines: [{ name: '高密度聚乙烯 HDPE-5000S', qty: 1200, unit: '吨' }],
+            goodsLines: [{ name: '热轧卷板', qty: 1200, unit: '吨' }],
             supplier: '中远海运物流供应链有限公司',
             dispatchTime: '2026-02-20 10:32',
             commissions: [
@@ -7122,7 +7197,7 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
                 commissionNo: 'LC-20260220-001',
                 commissionContractNo: 'FLMT202602200001',
                 versionNo: 'V1.0',
-                commissionName: 'HDPE 3月船期海运委托',
+                commissionName: '热轧卷板 3月船期海运委托',
                 status: '执行中',
                 principalCompany: '厦门建发物流有限公司',
                 supplier: '中远海运物流供应链有限公司',
@@ -7227,7 +7302,7 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
             operationOrgPerson: '周凯',
             serviceItem: '海运订舱',
             extensionScene: '出口海运 / 拼箱',
-            goodsLines: [{ name: '线性低密度聚乙烯 LLDPE-7042', qty: 800, unit: '吨' }],
+            goodsLines: [{ name: '热轧卷板', qty: 800, unit: '吨' }],
             supplier: '马士基物流（中国）有限公司',
             dispatchTime: '2026-02-21 09:18',
             commissions: [
@@ -7235,7 +7310,7 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
                 commissionNo: 'LC-20260221-003',
                 commissionContractNo: 'FLMT202602210003',
                 versionNo: 'V1.0',
-                commissionName: 'LLDPE 拼箱海运委托',
+                commissionName: '热轧卷板 拼箱海运委托',
                 status: '待接单',
                 principalCompany: '厦门建发物流有限公司',
                 supplier: '马士基物流（中国）有限公司',
@@ -7968,12 +8043,29 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
       }, 80);
     }
 
-    function openLogisticsDemandDetail(demandNo) {
-      showToast("正在跳转服务要求详情页 [" + demandNo + "]...", "info");
+    function closeLogisticsDrawer() {
+      closeModal('logisticsModal');
+      activeLogisticsContext?.trigger?.focus();
     }
 
     function handleLogisticsDrawerBackdrop(event) {
-      if (event.target.id === "logisticsModal") closeModal("logisticsModal");
+      if (event.target.id === 'logisticsModal') closeLogisticsDrawer();
+    }
+
+    function handleLogisticsDrawerKeydown(event) {
+      if (event.key !== 'Tab') return;
+      const buttons = [...event.currentTarget.querySelectorAll('button:not(:disabled)')]
+        .filter(button => button.getClientRects().length);
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      const focused = document.activeElement;
+      if (event.shiftKey && (focused === first || focused.id === 'logisticsDrawerTitle')) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && focused === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
 
     function findRiskItemById(itemId) {
@@ -8131,16 +8223,12 @@ html.ct-embedded .ct-main{top:0!important;left:0!important;padding:12px 12px 0!i
     }
 
       document.addEventListener('keydown', event => {
-      const drawer = document.getElementById('logisticsModal');
-      if (event.key === 'Escape' && drawer && !drawer.classList.contains('hidden')) closeModal('logisticsModal');
-      const trackingModal = document.getElementById('trackingModal');
-      if (event.key === 'Escape' && trackingModal && !trackingModal.classList.contains('hidden')) closeModal('trackingModal');
-      const taskDetailModal = document.getElementById('taskDetailModal');
-      if (event.key === 'Escape' && taskDetailModal && !taskDetailModal.classList.contains('hidden')) closeModal('taskDetailModal');
-      const commissionDetailModal = document.getElementById("commissionDetailModal");
-      if (event.key === "Escape" && commissionDetailModal && !commissionDetailModal.classList.contains("hidden")) closeCommissionDetail();
-      const serviceRequirementDetailModal = document.getElementById("serviceRequirementDetailModal");
-      if (event.key === "Escape" && serviceRequirementDetailModal && !serviceRequirementDetailModal.classList.contains("hidden")) closeServiceRequirementDetail();
+      if (event.key === 'Escape') {
+        const openLogisticsDetail = ['trackingModal', 'taskDetailModal', 'commissionDetailModal', 'serviceRequirementDetailModal']
+          .find(id => !document.getElementById(id).classList.contains('hidden'));
+        if (openLogisticsDetail) closeModal(openLogisticsDetail);
+        else if (!document.getElementById('logisticsModal').classList.contains('hidden')) closeLogisticsDrawer();
+      }
       const riskDrawer = document.getElementById('riskDetailModal');
       if (event.key === 'Escape' && riskDrawer && !riskDrawer.classList.contains('hidden')) closeModal('riskDetailModal');
       const generateDemandModal = document.getElementById('generateDemandModal');

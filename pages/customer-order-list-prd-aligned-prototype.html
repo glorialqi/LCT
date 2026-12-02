@@ -898,7 +898,7 @@
               '<td><div class="merge-product-name">' + escapeMergeText(item.product) + '</div><div class="merge-product-line">需求行号：' + escapeMergeText(item.itemLine) + '</div></td>' +
               '<td><input class="merge-qty-input" type="number" min="0" step="0.01" max="' + item.availableValue + '" value="' + item.quantity + '" data-merge-qty="' + escapeMergeText(item.id) + '" aria-label="' + escapeMergeText(route.orderNo) + ' ' + escapeMergeText(item.product) + '本次提交数量"><div class="merge-qty-unit">' + escapeMergeText(item.unit) + '</div></td>' +
               '<td><div class="merge-qty-available">未提交数量<strong>' + escapeMergeText(item.availableText) + '</strong></div></td>' +
-              
+
               '<td><button class="merge-item-delete" type="button" data-merge-remove="' + escapeMergeText(item.id) + '" aria-label="移除商品"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></button></td>' +
             '</tr>';
           }).join('');
