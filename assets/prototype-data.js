@@ -94,6 +94,7 @@
     },
     'FCO202610270007': {
       no: 'FCO202610270007', status: '创建', customer: '中国宝武钢铁集团有限公司',
+      sourceType: '手动创建',
       goods: 'PB粉矿', total: '8.50 万吨', origin: 'Port Hedland', destination: '舟山鼠浪湖',
       businessType: '进口', serviceScope: ['报关清关'], transportType: '水运', loadType: '散货',
       sales: '刘婷', company: '厦门建发物流有限公司', department: '单证客服部',

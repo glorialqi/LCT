@@ -607,6 +607,33 @@
     .order-product-table td:nth-child(2) .control { min-width:160px; }
     .order-product-route-ref { display:block; max-width:180px; overflow:hidden; color:#64748b; text-overflow:ellipsis; white-space:nowrap; }
     .order-product-row-actions { display:flex; align-items:center; justify-content:center; gap:4px; }
+    .order-product-dialog:not([open]) { display:none; }
+    .order-product-dialog { width:min(1080px,calc(100vw - 48px)); padding:0; margin:auto; }
+    .order-product-dialog::backdrop { background:rgba(15,23,42,.40); }
+    .order-product-dialog .order-route-preview-body { background:#fff; }
+    #orderProductMaintenance { width:calc(100vw - 24px); max-width:none; max-height:calc(100dvh - 24px); }
+    #orderProductEditor { width:min(940px,calc(100vw - 48px)); }
+    #orderProductDeleteConfirm { width:min(430px,calc(100vw - 48px)); }
+    .order-product-editor-form { min-height:0; display:flex; flex-direction:column; }
+    .order-product-editor-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr)); gap:14px 16px; }
+    .order-product-editor-grid .control { width:100%; }
+    .order-product-editor-grid .control[readonly], .order-product-editor-grid .control:disabled { background:#f4f6f8; color:#64748b; opacity:1; cursor:default; }
+    .product-required, .order-product-editor-error { color:#c62828; font-style:normal; }
+    .order-product-editor-error { margin:0 0 12px; }
+    #orderProductMaintenance .order-route-preview-body { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+    .order-product-maintenance-toolbar { display:flex; flex:none; justify-content:flex-end; margin-bottom:10px; }
+    .order-product-maintenance-list { min-height:0; overflow:auto; }
+    .order-product-maintenance-list th { position:sticky; top:0; z-index:2; }
+    #orderProductMaintenance .order-product-maintenance-list .order-product-action-col { width:152px; }
+    .order-product-delete-note { color:#64748b; font-size:11px; line-height:1.4; text-align:center; }
+    @media (max-width:640px) {
+      .order-product-maintenance-list .order-product-table thead th { left:auto; right:auto; }
+      .order-product-maintenance-list .order-product-table tbody td { position:static; }
+    }
+    .order-product-table th.order-product-action-col, .order-product-table td.order-product-action-col { position:sticky; right:0; z-index:3; background:#fff; box-shadow:-1px 0 0 #eef2f7; }
+    .order-product-table th.order-product-action-col { z-index:4; background:#f8fafc; }
+    .order-product-dialog .order-product-danger, .order-product-row-actions .order-product-danger { color:#b91c1c; }
+    .order-product-delete-message { margin:0; color:var(--detail-ink); font-size:13px; line-height:1.7; }
     .order-product-empty { padding:24px !important; color:#94a3b8 !important; text-align:center !important; }
     .order-service-products-block { margin-top:10px; overflow:hidden; border:1px solid #e8edf4; border-radius:7px; background:#fbfcfe; }
     .order-service-product-selector { margin-top:10px; }
@@ -726,7 +753,7 @@
     .order-product-table .service-product-inline-input[readonly] { color:#64748b; background:#f4f6f8; cursor:default; }
     .order-product-table .control[readonly],
     .order-product-table select.control:disabled { background:#f4f6f8 !important; color:#64748b !important; border-color:#e2e7ef !important; opacity:1 !important; cursor:default; }
-    body[data-order-readonly="true"] [data-order-product-action="add"],
+    body[data-order-readonly="true"] [data-order-product-action="maintain"],
     body[data-order-readonly="true"] [data-order-product-picker],
     body[data-order-readonly="true"] [data-service-product-edit],
     body[data-order-readonly="true"] [data-service-product-remove] { display:none !important; }
@@ -951,7 +978,7 @@
         <section class="detail-section" id="orderProductsSection" data-collapsible-section aria-labelledby="order-products-title">
           <div class="detail-section-head order-products-section-head">
             <div class="detail-section-title" id="order-products-title"><svg><use href="#p-package"/></svg>商品明细</div>
-            <div class="order-route-head-actions"><button class="detail-btn outline-primary" id="addOrderProductBtn" type="button" data-order-product-action="add">+ 添加商品</button></div>
+            <div class="order-route-head-actions"><button class="detail-btn outline-primary" id="maintainOrderProductsBtn" type="button" data-order-product-action="maintain" hidden>维护商品</button></div>
           </div>
           <div class="detail-section-body"><div id="orderProductsHost"></div></div>
         </section>
@@ -1258,6 +1285,43 @@
     </section>
   </div>
 
+  <dialog class="order-route-preview-dialog order-product-dialog" id="orderProductMaintenance" aria-labelledby="orderProductMaintenanceTitle">
+    <div class="order-route-preview-head">
+      <div class="order-route-preview-title" id="orderProductMaintenanceTitle">维护商品</div>
+      <button class="feedback-preview-close" data-product-dialog-close type="button" aria-label="关闭维护商品"><svg><use href="#p-close"/></svg></button>
+    </div>
+    <form class="order-product-editor-form">
+      <div class="order-route-preview-body">
+        <div class="order-product-maintenance-toolbar"><button class="detail-btn outline-primary" data-order-product-action="add" type="button" autofocus>新增商品</button></div>
+        <div class="order-route-items-wrap order-product-maintenance-list" data-product-maintenance-list tabindex="0"></div>
+      </div>
+      <div class="order-route-preview-foot"><button class="detail-btn" data-product-dialog-close type="button">取消</button><button class="detail-btn primary" type="submit">完成</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="order-route-preview-dialog order-product-dialog" id="orderProductEditor" aria-labelledby="orderProductEditorTitle">
+    <div class="order-route-preview-head">
+      <div class="order-route-preview-title" id="orderProductEditorTitle">编辑商品</div>
+      <button class="feedback-preview-close" data-product-dialog-close type="button" aria-label="关闭商品编辑"><svg><use href="#p-close"/></svg></button>
+    </div>
+    <form class="order-product-editor-form">
+      <div class="order-route-preview-body">
+        <p class="order-product-editor-error" data-product-editor-error role="alert" hidden></p>
+        <div class="order-product-editor-grid" data-product-editor-fields></div>
+      </div>
+      <div class="order-route-preview-foot"><button class="detail-btn" data-product-dialog-close type="button">取消</button><button class="detail-btn primary" type="submit">确定</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="order-route-preview-dialog order-product-dialog" id="orderProductDeleteConfirm" aria-labelledby="orderProductDeleteTitle" aria-describedby="orderProductDeleteMessage">
+    <div class="order-route-preview-head">
+      <div class="order-route-preview-title" id="orderProductDeleteTitle">删除商品</div>
+      <button class="feedback-preview-close" data-product-dialog-close type="button" aria-label="关闭删除确认"><svg><use href="#p-close"/></svg></button>
+    </div>
+    <div class="order-route-preview-body"><p class="order-product-delete-message" id="orderProductDeleteMessage" data-product-delete-message></p></div>
+    <div class="order-route-preview-foot"><button class="detail-btn" data-product-dialog-close type="button" autofocus>取消</button><button class="detail-btn danger" data-product-delete-apply type="button">确定删除</button></div>
+  </dialog>
+
   <div class="order-route-preview-backdrop" id="orderProductPicker" hidden>
     <section class="order-route-preview-dialog order-product-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="orderProductPickerTitle" tabindex="-1">
       <div class="order-route-preview-head"><div><div class="order-route-preview-title" id="orderProductPickerTitle">选择订单商品</div><div class="order-route-preview-subtitle">从当前客户订单的商品明细中选择，服务要求只引用商品，不重复维护商品资料。</div></div><button class="feedback-preview-close" id="orderProductPickerClose" type="button" aria-label="关闭选择订单商品"><svg><use href="#p-close"/></svg></button></div>
@@ -1322,7 +1386,7 @@
       } catch (error) {}
     })();
   </script>
-  <script src="../assets/prototype-data.js?v=20261125d"></script>
+  <script src="../assets/prototype-data.js?v=20261202a"></script>
   <script>
     (() => {
       const backToListBtn = document.getElementById('backToListBtn');
@@ -1563,6 +1627,7 @@
         window.setTimeout(() => {
           UIState.setFormDisabled(scope, false);
           UIState.setButtonLoading(button, false);
+          window.OrderRoutes?.markOrderProductsSaved();
           if (onSuccess) onSuccess();
           UIState.showFormAlert(scope, 'success', successMessage);
           dirty.markClean();
@@ -1927,7 +1992,7 @@
       shippingCheckboxes.forEach((checkbox) => checkbox.addEventListener('change', () => { updateOrderMultiSelectSummary('orderShippingCategory'); syncOrderTransportVisibility(); }));
     })();
   </script>
-  <script src="../assets/customer-order-routes.js?v=20261127c"></script>
+  <script src="../assets/customer-order-routes.js?v=20261202b"></script>
   <script>
     (() => {
       const form = document.getElementById('orderDetailForm');
@@ -1940,7 +2005,7 @@
       ].filter((config) => config.section && config.host && config.add && config.template);
       const scopeInput = (value) => form.querySelector('input[name="orderServiceScope"][value="' + value + '"]');
       const editable = () => ['创建', '驳回'].includes(statusField.textContent.trim()) && form.dataset.sourceRestricted !== 'true';
-      const escapeServiceHtml = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);      const renumber = (config) => {
+      const renumber = (config) => {
         const cards = Array.from(config.host.querySelectorAll('[data-service-requirement-card]'));
         const canEdit = editable();
         cards.forEach((card, index) => {
@@ -1960,156 +2025,76 @@
           config.host.querySelectorAll('[data-delete-service-requirement]').forEach((button) => { button.hidden = !canEdit; });
           config.host.querySelectorAll('textarea').forEach((textarea) => { textarea.readOnly = !canEdit; });
           config.host.querySelectorAll('[data-order-product-picker], [data-service-product-edit], [data-service-product-remove]').forEach((button) => { button.hidden = !canEdit; });
+          config.host.querySelectorAll('[data-service-inline-field]').forEach((input) => { input.readOnly = !canEdit; });
           renumber(config);
         });
       };
-      const getOrderProducts = () => window.OrderRoutes?.getOrderProducts?.() || [];
-      const parseServiceProductIds = (card) => {
-        try { return JSON.parse(card.dataset.serviceProductIds || '[]'); } catch (error) { return []; }
-      };
-      const parseServiceProductQuantities = (card) => {
-        try { return JSON.parse(card.dataset.serviceProductQuantities || '{}'); } catch (error) { return {}; }
-      };
-      const parseServiceProductSelections = (card) => {
-        try { return JSON.parse(card.dataset.serviceProductSelections || '{}'); } catch (error) { return {}; }
-      };
-      const defaultServiceSelection = (product) => ({
-        standardQty: product.standardQty ?? product.count ?? 0,
-        standardUnit: product.standardUnit || product.unit || '',
-        pieceCount: product.pieceCount ?? product.count ?? 0,
-        pieceCountUnit: product.pieceCountUnit || product.unit || '',
-        volume: product.volume ?? product.vol ?? 0,
-        volumeUnit: product.volumeUnit || 'm³',
-        grossWeight: product.grossWeight ?? product.weight ?? 0,
-        grossWeightUnit: product.grossWeightUnit || '吨'
-      });
-      const serviceProductHoverText = (product, selection) => {
-        const qty = (value, unit) => (value ?? 0) + (unit ? ' ' + unit : '');
-        return [
-          '商品分类：' + (product.name || '—'),
-          '商品描述：' + (product.description || '—'),
-          '标准数量：' + qty(selection.standardQty, selection.standardUnit),
-          '件数：' + qty(selection.pieceCount, selection.pieceCountUnit),
-          '毛重：' + qty(selection.grossWeight, selection.grossWeightUnit),
-          '体积：' + qty(selection.volume ?? product.volume, selection.volumeUnit || product.volumeUnit),
-          '单件重量描述：' + (product.pieceWeight || '—'),
-          '规格尺寸：' + (product.specDimensions || '—'),
-          '贸易合同号：' + (product.tradeContractNo || '—'),
-          '贸易合同类型：' + (product.tradeContractType || '—')
-        ].join('\n');
-      };
+      const routes = window.OrderRoutes;
       const renderServiceProducts = (card) => {
-        if (!card) return;
-        const canEdit = editable();
-        const products = getOrderProducts();
-        const selectedIds = parseServiceProductIds(card);
-        const legacyQuantities = parseServiceProductQuantities(card);
-        const savedSelections = parseServiceProductSelections(card);
-        const selected = selectedIds.map((id) => products.find((product) => (product.sourceProductId || product.id) === id)).filter(Boolean);
+        const { ids } = routes.readServiceProductSelection(card);
         const count = card.querySelector('[data-service-goods-count]');
         const host = card.querySelector('[data-service-selected-products]');
-        if (count) count.textContent = '(' + selected.length + ')';
-        if (!host) return;
-        const roInput = (value, label, type) => '<input class="control" type="' + (type || 'text') + '" value="' + escapeServiceHtml(value ?? '') + '" readonly aria-label="' + escapeServiceHtml(label) + '">';
-        const roSelect = (options, value, label) => '<select class="control" disabled aria-label="' + escapeServiceHtml(label) + '">' + options.map((option) => '<option' + (String(option) === String(value) ? ' selected' : '') + '>' + escapeServiceHtml(option) + '</option>').join('') + '</select>';
-        const editInput = (product, selection, field, max) => '<input class="control" type="number" min="0" step="0.01" value="' + escapeServiceHtml(selection[field] ?? 0) + '" max="' + escapeServiceHtml(max || 0) + '" data-service-inline-field="' + field + '" data-editor-target="service" data-product-id="' + escapeServiceHtml(product.sourceProductId || product.id) + '" data-service-inline-max="' + escapeServiceHtml(max || 0) + '" aria-label="' + escapeServiceHtml(field) + '"' + (canEdit ? '' : ' readonly') + '>';
-        const rows = selected.map((product) => {
-          const productId = product.sourceProductId || product.id;
-          const selection = { ...defaultServiceSelection(product), ...(savedSelections[productId] || {}), ...(legacyQuantities[productId] != null ? { standardQty: legacyQuantities[productId] } : {}) };
-          const hoverText = serviceProductHoverText(product, selection);
-          return '<tr class="service-product-list-row" data-service-product-row="' + escapeServiceHtml(productId) + '">' +
-            '<td>' + roSelect([product.name || '未命名商品'], product.name, '商品分类') + '</td>' +
-            '<td>' + roInput(product.description || '', '商品描述') + '</td>' +
-            '<td>' + editInput(product, selection, 'pieceCount', product.pieceCount ?? product.count) + '</td>' +
-            '<td>' + roSelect(['箱', '托', '桶', '台', '件'], selection.pieceCountUnit, '件数单位') + '</td>' +
-            '<td>' + editInput(product, selection, 'grossWeight', product.grossWeight ?? product.weight) + '</td>' +
-            '<td>' + roSelect(['kg', '吨'], selection.grossWeightUnit, '毛重单位') + '</td>' +
-            '<td>' + editInput(product, selection, 'volume', product.volume ?? product.vol) + '</td>' +
-            '<td>' + roSelect(['m³', 'CBM'], selection.volumeUnit, '体积单位') + '</td>' +
-            '<td>' + editInput(product, selection, 'standardQty', product.standardQty ?? product.count) + '</td>' +
-            '<td>' + roSelect(['吨', '千克', '立方米', '件', '箱', '托', '桶', '台'], selection.standardUnit, '标准单位') + '</td>' +
-            '<td>' + roInput(product.pieceWeight || '', '单件重量描述') + '</td>' +
-            '<td>' + roInput(product.specDimensions || '', '规格尺寸') + '</td>' +
-            '<td>' + roInput(product.heightDescription || '', '层高描述') + '</td>' +
-            '<td>' + roInput(product.overRate ?? 0, '溢装率', 'number') + '</td>' +
-            '<td>' + roInput(product.underRate ?? 0, '短装率', 'number') + '</td>' +
-            '<td>' + roInput(product.goodsValueUnitPrice ?? 0, '货值单价', 'number') + '</td>' +
-            '<td>' + roInput(product.goodsValueAmount ?? 0, '货值金额', 'number') + '</td>' +
-            '<td>' + roSelect(['CNY', 'USD', 'EUR'], product.goodsValueCurrency, '货值币种') + '</td>' +
-            '<td>' + roInput(product.englishName || '', '商品英文名') + '</td>' +
-            '<td>' + roInput(product.tradeContractNo || '', '贸易合同号') + '</td>' +
-            '<td>' + roSelect(['销售合同', '采购合同', '框架合同'], product.tradeContractType, '贸易合同类型') + '</td>' +
-            '<td>' + (canEdit ? '<button class="service-product-chip-remove" type="button" data-service-product-remove="' + escapeServiceHtml(productId) + '" aria-label="移除商品">×</button>' : '') + '</td>' +
-          '</tr>';
-        }).join('');
-        host.innerHTML = '<div class="order-route-items-wrap service-product-list-wrap"><table class="order-route-items order-product-table service-product-table-inline"><thead><tr><th>商品分类 *</th><th>商品描述</th><th>件数</th><th>件数单位</th><th>毛重</th><th>毛重单位</th><th>体积</th><th>体积单位</th><th>标准数量 *</th><th>标准单位 *</th><th>单件重量描述</th><th>规格尺寸</th><th>层高描述</th><th>溢装率（%）</th><th>短装率（%）</th><th>货值单价</th><th>货值金额</th><th>货值币种</th><th>商品英文名</th><th>贸易合同号</th><th>贸易合同类型</th><th>操作</th></tr></thead><tbody>' + (rows || '<tr><td colspan="22" class="service-product-empty">未选择商品</td></tr>') + '</tbody></table></div>';
+        if (count) count.textContent = '(' + ids.length + ')';
+        if (host) host.innerHTML = routes.additionalServiceProductTableMarkup(card, editable());
       };
       window.refreshServiceRequirementProducts = renderServiceProducts;
-      const initServiceProductSelection = (card) => {
-        if (!card) return;
-        if (!card.dataset.serviceProductIds) {
-          const products = getOrderProducts();
-          const first = products[0];
-          card.dataset.serviceProductIds = JSON.stringify(first ? [first.sourceProductId || first.id] : []);
-          if (first) {
-            const productId = first.sourceProductId || first.id;
-            const selection = defaultServiceSelection(first);
-            card.dataset.serviceProductSelections = JSON.stringify({ [productId]: selection });
-            card.dataset.serviceProductQuantities = JSON.stringify({ [productId]: selection.standardQty });
-          }
-        }
-        const selectedIds = parseServiceProductIds(card);
-        const savedSelections = parseServiceProductSelections(card);
-        const savedQuantities = parseServiceProductQuantities(card);
-        selectedIds.forEach((id) => {
-          if (!savedSelections[id]) {
-            const product = getOrderProducts().find((item) => (item.sourceProductId || item.id) === id);
-            if (product) savedSelections[id] = { ...defaultServiceSelection(product), ...(savedQuantities[id] != null ? { standardQty: savedQuantities[id] } : {}) };
-          }
-        });
-        card.dataset.serviceProductSelections = JSON.stringify(savedSelections);
-        renderServiceProducts(card);
-      };
-      const addCard = (config) => {
+      const addCard = (config, saved) => {
         config.host.appendChild(config.template.content.cloneNode(true));
         const card = config.host.lastElementChild;
-        if (card) card.dataset.serviceRequirementType = config.type;
-        const goodsHost = card?.querySelector('[data-service-goods-host]');
+        card.dataset.serviceRequirementType = config.type;
+        const goodsHost = card.querySelector('[data-service-goods-host]');
         if (goodsHost && universalServiceGoodsTemplate) goodsHost.appendChild(universalServiceGoodsTemplate.content.cloneNode(true));
-        initServiceProductSelection(card);
+        const first = scopeInput(config.scope)?.checked ? routes.getOrderProducts()[0] : null;
+        const productId = first?.sourceProductId || first?.id;
+        const selection = first ? routes.defaultSelectionFromProduct(first) : null;
+        routes.writeServiceProductSelection(card, saved || {
+          ids: selection ? [productId] : [],
+          selections: selection ? { [productId]: selection } : {},
+          quantities: selection ? { [productId]: selection.standardQty } : {}
+        });
+        if (saved) card.querySelector('textarea').value = saved.remark || '';
+        renderServiceProducts(card);
         syncState();
       };
 
       configs.forEach((config) => {
-        if (!config.host.querySelector('[data-service-requirement-card]')) addCard(config);
-        config.add.addEventListener('click', () => addCard(config));
+        const savedCards = routes.getAdditionalServiceRequirements(config.type);
+        if (savedCards) savedCards.forEach((saved) => addCard(config, saved));
+        else if (!config.host.querySelector('[data-service-requirement-card]')) addCard(config);
+        config.add.addEventListener('click', () => {
+          addCard(config);
+          routes.syncAdditionalServiceRequirements(true);
+        });
+        config.host.addEventListener('input', (event) => {
+          if (event.target.matches('textarea')) routes.syncAdditionalServiceRequirements();
+        });
         config.host.addEventListener('click', (event) => {
           const productRemove = event.target.closest('[data-service-product-remove]');
           if (productRemove) {
             const card = productRemove.closest('[data-service-requirement-card]');
             const removeId = productRemove.dataset.serviceProductRemove;
-            const selectedIds = parseServiceProductIds(card).filter((id) => id !== removeId);
-            const selectedQuantities = parseServiceProductQuantities(card);
-            const selectedSelections = parseServiceProductSelections(card);
-            delete selectedQuantities[removeId];
-            delete selectedSelections[removeId];
-            card.dataset.serviceProductIds = JSON.stringify(selectedIds);
-            card.dataset.serviceProductQuantities = JSON.stringify(selectedQuantities);
-            card.dataset.serviceProductSelections = JSON.stringify(selectedSelections);
+            const { ids, selections, quantities } = routes.readServiceProductSelection(card);
+            delete quantities[removeId];
+            delete selections[removeId];
+            routes.writeServiceProductSelection(card, { ids: ids.filter((id) => id !== removeId), selections, quantities });
             renderServiceProducts(card);
+            routes.syncAdditionalServiceRequirements(true);
             return;
           }
           const remove = event.target.closest('[data-delete-service-requirement]');
           if (!remove) return;
           remove.closest('[data-service-requirement-card]')?.remove();
           renumber(config);
+          routes.syncAdditionalServiceRequirements(true);
         });
         scopeInput(config.scope)?.addEventListener('change', () => {
           const selected = Boolean(scopeInput(config.scope)?.checked);
           if (selected && !config.host.querySelector('[data-service-requirement-card]')) addCard(config);
           syncState();
+          routes.syncAdditionalServiceRequirements();
         });
       });
+      routes.initializeAdditionalServiceRequirements();
       window.validateAdditionalServiceRequirementModules = () => {
         const checks = [{ name: '运输', host: document.getElementById('orderRouteCards'), selector: '[data-route-card]' }].concat(configs.map((config) => ({ name: config.type, host: config.host, selector: '[data-service-requirement-card]' })));
         const missing = checks.find((item) => scopeInput(item.name)?.checked && (!item.host || !item.host.querySelector(item.selector)));
@@ -2331,7 +2316,9 @@
     body[data-order-readonly="true"] #orderInfoView .order-product-table.is-readonly td:last-child { display:none !important; }
     /* 商品明细中不可编辑字段统一灰底 */
     html body.customer-workbench #orderDetailForm .order-product-table input.control[readonly],
-    html body.customer-workbench #orderDetailForm .order-product-table select.control:disabled {
+    html body.customer-workbench #orderDetailForm .order-product-table select.control:disabled,
+    #orderProductMaintenance .order-product-table input.control[readonly],
+    #orderProductMaintenance .order-product-table select.control:disabled {
       background:#f4f6f8 !important;
       background-color:#f4f6f8 !important;
       color:#64748b !important;

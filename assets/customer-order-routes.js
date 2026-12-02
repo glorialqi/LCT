@@ -28,6 +28,9 @@
   const orderProductPickerClose = document.getElementById('orderProductPickerClose');
   const orderProductPickerCancel = document.getElementById('orderProductPickerCancel');
   const orderProductPickerConfirm = document.getElementById('orderProductPickerConfirm');
+  const productMaintenance = document.getElementById('orderProductMaintenance');
+  const productEditor = document.getElementById('orderProductEditor');
+  const productDeleteConfirm = document.getElementById('orderProductDeleteConfirm');
   const serviceProductEditor = document.getElementById('serviceProductEditor');
   const serviceProductEditorName = document.getElementById('serviceProductEditorName');
   const serviceProductEditorLimit = document.getElementById('serviceProductEditorLimit');
@@ -54,15 +57,38 @@
   const pageScope = document.getElementById('orderDetailForm');
   let linkPickerRouteId = null;
   let orderProductPickerContext = null;
+  let productEditorId = '';
+  let maintenanceProducts = [];
+  let maintenanceDeletion = null;
+  let pendingProductDeletion = null;
+  let additionalServiceRequirementsReady = false;
+  let newProductSequence = 0;
   let serviceProductEditorContext = null;
   let feeRouteMenuContext = null;
   let flowZoomPercent = 200;
   let activeRouteAnchorIndex = 0;
   const specifiedModeSelect = document.getElementById('orderSpecifiedTransportMode');
   const routePageParams = new URLSearchParams(window.location.search);
+  const manualCreate = routePageParams.get('mode') === 'create' && routePageParams.get('sourceType') === 'manual' && !routePageParams.has('no');
+  const orderNumber = routePageParams.get('no');
+  const newOrderDraftId = manualCreate ? identifyNewOrderDraft() : '';
+  const productSaveKey = orderProductsHost && (orderNumber || newOrderDraftId)
+    ? ['ct:customerOrderSavedProducts', window.location.pathname, orderNumber || newOrderDraftId, routePageParams.get('version') || '1.0'].join(':')
+    : '';
   const existingOrderContext = routePageParams.get('mode') !== 'create' && (document.documentElement.classList.contains('detail-mode') || routePageParams.get('maintenance') === '1');
   const hierarchyMode = document.documentElement.dataset.orderRouteLayout === 'goods-arrangements';
   const goodsSummaryExpandable = document.body.classList.contains('customer-workbench');
+
+  function identifyNewOrderDraft() {
+    if (window.history.state?.orderProductDraftId) return window.history.state.orderProductDraftId;
+    const orderProductDraftId = 'new-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+    try {
+      window.history.replaceState({ ...window.history.state, orderProductDraftId }, '');
+      return orderProductDraftId;
+    } catch (error) {
+      return '';
+    }
+  }
 
   const typeOptions = ['汽运', '铁运', '水运', '航空'];
   const categoryOptionsByType = {
@@ -96,6 +122,33 @@
     { id: 'C04', name: '高端工业润滑油', desc: '桶装防漏', unit: '桶', weight: 0.18, vol: 0.22, billedUnit: '吨' },
     { id: 'C05', name: '智能储能柜整机', desc: '重型设备超宽', unit: '台', weight: 3.50, vol: 8.20, billedUnit: '吨' }
   ];
+
+  const productFields = [
+    { key: 'name', label: '商品分类', options: commodityCatalog.map((entry) => entry.name), required: true },
+    { key: 'description', label: '商品描述' },
+    { key: 'pieceCount', label: '件数', type: 'number', allocation: true },
+    { key: 'pieceCountUnit', label: '件数单位', options: unitOptions },
+    { key: 'grossWeight', label: '毛重', type: 'number', allocation: true },
+    { key: 'grossWeightUnit', label: '毛重单位', options: ['kg', '吨'] },
+    { key: 'volume', label: '体积', type: 'number', allocation: true },
+    { key: 'volumeUnit', label: '体积单位', options: ['m³', 'CBM'] },
+    { key: 'standardQty', label: '标准数量', type: 'number', allocation: true, required: true },
+    { key: 'standardUnit', label: '标准单位', options: ['吨', '千克', '立方米', '件', '箱', '托', '桶', '台'], required: true },
+    { key: 'overRate', label: '溢装率', heading: '溢装率（%）', type: 'number' },
+    { key: 'underRate', label: '短装率', heading: '短装率（%）', type: 'number' },
+    { key: 'goodsValueUnitPrice', label: '货值单价', type: 'number' },
+    { key: 'goodsValueAmount', label: '货值金额', type: 'number' },
+    { key: 'goodsValueCurrency', label: '货值币种', options: ['CNY', 'USD', 'EUR'] },
+    { key: 'englishName', label: '商品英文名' },
+    { key: 'tradeContractNo', label: '贸易合同号' },
+    { key: 'tradeContractType', label: '贸易合同类型', options: ['销售合同', '采购合同', '框架合同'] },
+    { key: 'pieceWeight', label: '单件重量描述' },
+    { key: 'specDimensions', label: '规格尺寸' },
+    { key: 'heightDescription', label: '层高描述' },
+    { key: 'goodsDescription', label: '货物描述', options: ['普货', '特货'] }
+  ];
+  const allocationFields = productFields.filter((field) => field.allocation);
+  const allocationUnits = { pieceCount: 'pieceCountUnit', grossWeight: 'grossWeightUnit', volume: 'volumeUnit', standardQty: 'standardUnit' };
 
   const escapeHtml = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   const number = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : (fallback || 0);
@@ -591,6 +644,7 @@
       pieceWeightUnit: item.pieceWeightUnit || 'kg',
       specDimensions: item.specDimensions || '',
       heightDescription: item.heightDescription || '',
+      goodsDescription: item.goodsDescription === '普货' || item.goodsDescription === '特货' ? item.goodsDescription : '',
       overRate: item.overRate ?? 0,
       underRate: item.underRate ?? 0,
       goodsValueUnitPrice: item.goodsValueUnitPrice ?? 0,
@@ -640,29 +694,29 @@
 
   function ensureOrderProducts(nextState) {
     const routes = Array.isArray(nextState.routes) ? nextState.routes : [];
-    const products = [];
-    const seen = new Set();
-    const appendProduct = (item, sourceId) => {
-      if (!item || item.linkedRouteId || item.linkedItemId) return;
-      const key = orderProductKey(item);
-      if (seen.has(key)) return;
-      const normalized = normalizeItem(item);
-      const sampleContracts = { '新能源汽车动力电池模组': 'HT-2026-001', '精密电子元器件 A3': 'HT-2026-002', '智能储能柜整机': 'HT-2026-003' };
-      if (!normalized.tradeContractNo && sampleContracts[normalized.name]) normalized.tradeContractNo = sampleContracts[normalized.name];
-      normalized.sourceProductId = sourceId || item.sourceProductId || item.id || 'P' + (products.length + 1);
-      seen.add(key);
-      products.push(normalized);
-    };
-    (Array.isArray(nextState.orderProducts) ? nextState.orderProducts : []).forEach((item) => appendProduct(item, item.sourceProductId || item.id));
-    routes.forEach((route) => (route.items || []).forEach((item) => appendProduct(item, item.sourceProductId || item.id)));
-    nextState.orderProducts = products;
+    const fromLegacyRoutes = !Array.isArray(nextState.orderProducts);
+    const products = (nextState.orderProducts || []).map((item, index) => ({
+      ...normalizeItem(item),
+      sourceProductId: orderProductId(item) || 'P' + (index + 1),
+      saved: item.saved !== false
+    }));
     routes.forEach((route) => {
       (route.items || []).forEach((item) => {
-        if (item.linkedRouteId || item.sourceProductId) return;
-        const match = products.find((product) => product.id === item.id || orderProductKey(product) === orderProductKey(item));
-        if (match) item.sourceProductId = match.sourceProductId;
+        if (item.linkedRouteId || item.linkedItemId) return;
+        let match = products.find((product) => orderProductId(product) === orderProductId(item));
+        if (!match && !item.sourceProductId) {
+          match = products.find((product) => orderProductKey(product) === orderProductKey(item));
+        }
+        if (!match && fromLegacyRoutes) {
+          match = { ...item, sourceProductId: orderProductId(item) || 'P' + (products.length + 1), saved: !manualCreate };
+          const sampleContracts = { '新能源汽车动力电池模组': 'HT-2026-001', '精密电子元器件 A3': 'HT-2026-002', '智能储能柜整机': 'HT-2026-003' };
+          match.tradeContractNo ||= sampleContracts[match.name] || '';
+          products.push(match);
+        }
+        if (match) item.sourceProductId = orderProductId(match);
       });
     });
+    nextState.orderProducts = products;
     return nextState;
   }
 
@@ -674,18 +728,23 @@
     return ensureHierarchyState(nextState);
   }
 
+  let savedProductState;
+  try { if (productSaveKey) savedProductState = window.sessionStorage.getItem(productSaveKey); } catch (error) { /* Storage is optional for the local preview. */ }
   let state = normalizeState(loadState());
+  if (Array.isArray(state.serviceScope)) {
+    pageScope.querySelectorAll('input[name="orderServiceScope"]').forEach((input) => {
+      input.checked = state.serviceScope.includes(input.value);
+    });
+    window.syncOrderTransportVisibility?.();
+  }
   function loadState() {
     const scenario = new URLSearchParams(window.location.search).get('scenario');
-    if (scenario === 'single-transport') {
-      return { viewMode: 'card', activeTab: 0, routes: defaultRoutes().slice(0, 1), estimatedReceivables: [], estimatedPayables: [] };
-    }
-    const candidates = [window.__restoredOrderDraft && window.__restoredOrderDraft.fields && window.__restoredOrderDraft.fields['运输线路数据'], hiddenData && hiddenData.value];
+    const candidates = [window.__restoredOrderDraft?.fields?.['运输线路数据'], savedProductState, scenario !== 'single-transport' && hiddenData?.value];
     for (const value of candidates) {
       if (!value) continue;
       try {
         const parsed = JSON.parse(value);
-        if (parsed && Array.isArray(parsed.routes) && parsed.routes.length) {
+        if (parsed && Array.isArray(parsed.routes)) {
           const normalizedRoutes = parsed.routes.map((route) => {
             const normalizedType = route.type === '多式联运' ? '水运' : route.type;
             return {
@@ -742,13 +801,14 @@
               legs: route.type === '多式联运' ? [] : (route.legs || [])
             };
           });
-          return { viewMode: 'card', activeTab: 0, routes: normalizedRoutes, estimatedReceivables: Array.isArray(parsed.estimatedReceivables) ? parsed.estimatedReceivables : [], estimatedPayables: Array.isArray(parsed.estimatedPayables) ? parsed.estimatedPayables : [] };
+          return { ...parsed, viewMode: 'card', activeTab: 0, routes: normalizedRoutes };
         }
       } catch (error) {
         // Ignore stale draft payloads and keep deterministic defaults.
       }
     }
-    return { viewMode: 'card', activeTab: 0, routes: hierarchyMode ? hierarchySampleRoutes() : defaultRoutes(), estimatedReceivables: [], estimatedPayables: [] };
+    const routes = hierarchyMode ? hierarchySampleRoutes() : defaultRoutes();
+    return { viewMode: 'card', activeTab: 0, routes: scenario === 'single-transport' ? routes.slice(0, 1) : routes };
   }
 
   function resolveLinkedItem(item) {
@@ -1203,145 +1263,132 @@
     return '<div class="ro-goods-list">' + cards + '</div>';
   }
 
-  function orderProductFieldValue(item, key) {
-    const value = item[key];
-    return value === '' || value === null || value === undefined ? '' : value;
+  function productFieldMarkup(field, value, readonly) {
+    const { key, label, type = 'text', options, required } = field;
+    const inputAttributes = ' class="control" name="' + key + '" aria-label="' + escapeHtml(label) + '"' + (required && !readonly ? ' required' : '');
+    if (options) {
+      const choices = key === 'goodsDescription' || value === '' || value == null ? ['', ...options] : options;
+      return '<select' + inputAttributes + (readonly ? ' disabled' : '') + '>' + selectOptions(choices, value) + '</select>';
+    }
+    return '<input' + inputAttributes + ' type="' + type + '" value="' + escapeHtml(value) + '"' +
+      (type === 'number' ? ' min="0" step="any"' : '') + (readonly ? ' readonly' : '') + '>';
   }
 
-  function orderProductFieldMarkup(item, key, label, type, readonly) {
-    const value = escapeHtml(orderProductFieldValue(item, key));
-    return '<input class="control" type="' + (type || 'text') + '" min="0" step="0.01" data-order-product-field="' + key + '" data-product-id="' + escapeHtml(item.sourceProductId || item.id) + '" value="' + value + '" aria-label="' + escapeHtml(label) + '"' + (readonly ? ' readonly' : '') + '>';
+  function productHeadings(showRequired) {
+    return productFields.map((field) => '<th' + (field.type === 'number' ? ' class="num"' : '') + '>' +
+      escapeHtml(field.heading || field.label) + (showRequired && field.required ? ' *' : '') + '</th>').join('');
   }
 
-  function orderProductSelectMarkup(item, key, label, options, readonly, required) {
-    return '<select class="control" data-order-product-field="' + key + '" data-product-id="' + escapeHtml(item.sourceProductId || item.id) + '" aria-label="' + escapeHtml(label) + '"' + (readonly ? ' disabled' : '') + (required ? ' required' : '') + '>' + selectOptions(options, item[key]) + '</select>';
+  function productCellsMarkup(product, readonly) {
+    return productFields.map((field) => '<td' + (field.type === 'number' ? ' class="num"' : '') + '>' +
+      productFieldMarkup(field, product[field.key], readonly || (product.saved && !field.allocation)) + '</td>').join('');
   }
 
-  function orderProductServiceRefs(productId) {
-    const refs = [];
-    state.routes.forEach((route, index) => {
-      if ((route.items || []).some((item) => orderProductId(item) === productId || orderProductKey(item) === orderProductKey(findOrderProduct(productId) || {}))) {
-        refs.push('运输服务要求' + (index + 1));
-      }
-    });
-    document.querySelectorAll('[data-service-requirement-card]').forEach((card, index) => {
-      try {
-        const ids = JSON.parse(card.dataset.serviceProductIds || '[]');
-        if (ids.includes(productId)) refs.push((card.dataset.serviceRequirementType || '附加') + '服务要求' + (index + 1));
-      } catch (error) { /* ignore stale selection data */ }
-    });
-    return refs.length ? refs.join('、') : '—';
+  function canMaintainOrderProducts() {
+    return orderEditableStatuses.includes(currentOrderStatus()) &&
+      (manualCreate || pageScope.querySelector('select[aria-label="来源类型"]')?.value === '手动创建');
+  }
+
+  function orderProductActionButton(action, product, label, className = 'order-route-row-action') {
+    return '<button type="button" class="' + className + '" data-order-product-action="' + action + '" data-product-id="' +
+      escapeHtml(orderProductId(product)) + '">' + label + '</button>';
   }
 
   function orderProductsTableMarkup() {
-    const readonly = orderRouteReadonly();
-    const editable = !readonly && orderItemsCopyEnabled();
-    const field = (item, key, label, type) => orderProductFieldMarkup(item, key, label, type, readonly);
-    const select = (item, key, label, options, required) => orderProductSelectMarkup(item, key, label, options, readonly, required);
+    const editable = canMaintainOrderProducts();
+    const showRequired = !orderRouteReadonly();
     const rows = state.orderProducts.map((item) => {
-      const productId = item.sourceProductId || item.id;
-      return '<tr data-order-product-row="' + escapeHtml(productId) + '">' +
-        '<td>' + select(item, 'name', '商品分类', commodityCatalog.map((entry) => entry.name)) + '</td>' +
-        '<td>' + field(item, 'description', '商品描述') + '</td>' +
-        '<td class="num">' + field(item, 'pieceCount', '件数', 'number') + '</td>' +
-        '<td>' + select(item, 'pieceCountUnit', '件数单位', unitOptions) + '</td>' +
-        '<td class="num">' + field(item, 'grossWeight', '毛重', 'number') + '</td>' +
-        '<td>' + select(item, 'grossWeightUnit', '毛重单位', ['kg', '吨']) + '</td>' +
-        '<td class="num">' + field(item, 'volume', '体积', 'number') + '</td>' +
-        '<td>' + select(item, 'volumeUnit', '体积单位', ['m³', 'CBM']) + '</td>' +
-        '<td class="num">' + field(item, 'standardQty', '标准数量', 'number') + '</td>' +
-        '<td>' + select(item, 'standardUnit', '标准单位', ['吨', '千克', '立方米', '件', '箱', '托', '桶', '台'], true) + '</td>' +
-        '<td>' + field(item, 'pieceWeight', '单件重量描述') + '</td>' +
-        '<td>' + field(item, 'specDimensions', '规格尺寸') + '</td>' +
-        '<td>' + field(item, 'heightDescription', '层高描述') + '</td>' +
-        '<td class="num">' + field(item, 'overRate', '溢装率', 'number') + '</td>' +
-        '<td class="num">' + field(item, 'underRate', '短装率', 'number') + '</td>' +
-        '<td class="num">' + field(item, 'goodsValueUnitPrice', '货值单价', 'number') + '</td>' +
-        '<td class="num">' + field(item, 'goodsValueAmount', '货值金额', 'number') + '</td>' +
-        '<td>' + select(item, 'goodsValueCurrency', '货值币种', ['CNY', 'USD', 'EUR']) + '</td>' +
-        '<td>' + field(item, 'englishName', '商品英文名') + '</td>' +
-        '<td>' + field(item, 'tradeContractNo', '贸易合同号') + '</td>' +
-        '<td>' + select(item, 'tradeContractType', '贸易合同类型', ['销售合同', '采购合同', '框架合同']) + '</td>' +
-        '<td><div class="order-product-row-actions">' + (editable ? '<button class="order-route-row-action" type="button" data-order-product-action="duplicate" data-product-id="' + escapeHtml(productId) + '">复制</button>' : '') + (editable ? '<button class="order-route-icon-btn danger" type="button" data-order-product-action="remove" data-product-id="' + escapeHtml(productId) + '" aria-label="删除商品">×</button>' : '') + '</div></td>' +
-      '</tr>';
+      const actions = editable ? '<td class="order-product-action-col"><div class="order-product-row-actions">' +
+        orderProductActionButton('quick-edit', item, '编辑') +
+        orderProductActionButton('remove', item, '删除', 'order-route-row-action order-product-danger') + '</div></td>' : '';
+      return '<tr data-order-product-row="' + escapeHtml(orderProductId(item)) + '">' + productCellsMarkup(item, true) + actions + '</tr>';
     }).join('');
-    return '<div class="order-product-table-wrap">' +
-      '<div class="order-route-items-wrap"><table class="order-route-items order-product-table' + (readonly ? ' is-readonly' : '') + '" aria-label="客户订单商品明细" aria-readonly="' + readonly + '"><thead><tr><th>商品分类 *</th><th>商品描述</th><th class="num">件数</th><th>件数单位</th><th class="num">毛重</th><th>毛重单位</th><th class="num">体积</th><th>体积单位</th><th class="num">标准数量 *</th><th>标准单位 *</th><th>单件重量描述</th><th>规格尺寸</th><th>层高描述</th><th class="num">溢装率（%）</th><th class="num">短装率（%）</th><th class="num">货值单价</th><th class="num">货值金额</th><th>货值币种</th><th>商品英文名</th><th>贸易合同号</th><th>贸易合同类型</th><th>操作</th></tr></thead><tbody>' + (rows || '<tr class="order-product-empty"><td colspan="22">暂无商品，请先添加客户订单商品。</td></tr>') + '</tbody></table></div></div>';
+    const columnCount = productFields.length + Number(editable);
+    return '<div class="order-product-table-wrap"><div class="order-route-items-wrap"><table class="order-route-items order-product-table" aria-label="客户订单商品明细">' +
+      '<thead><tr>' + productHeadings(showRequired) + (editable ? '<th class="order-product-action-col">操作</th>' : '') + '</tr></thead><tbody>' +
+      (rows || '<tr><td class="order-product-empty" colspan="' + columnCount + '">暂无商品</td></tr>') + '</tbody></table></div></div>';
   }
 
   function renderOrderProductsSection() {
     if (!orderProductsHost) return;
     orderProductsHost.innerHTML = orderProductsTableMarkup();
-    const addButton = document.querySelector('[data-order-product-action="add"]');
-    if (addButton) addButton.hidden = orderRouteReadonly();
+    const maintainButton = document.getElementById('maintainOrderProductsBtn');
+    if (maintainButton) maintainButton.hidden = !canMaintainOrderProducts();
   }
 
-  function productHoverText(product, selected) {
+  function productHoverText(product) {
+    const orderQuantity = defaultSelectionFromProduct(product);
     const qty = (value, unit) => number(value) + (unit ? ' ' + unit : '');
     return [
       '商品分类：' + (product.name || '—'),
       '商品描述：' + (product.description || '—'),
-      '标准数量：' + qty(selected.standardQty, selected.standardUnit),
-      '件数：' + qty(selected.pieceCount, selected.pieceCountUnit),
-      '体积：' + qty(selected.volume, selected.volumeUnit),
-      '毛重：' + qty(selected.grossWeight, selected.grossWeightUnit),
+      '标准数量：' + qty(orderQuantity.standardQty, orderQuantity.standardUnit),
+      '件数：' + qty(orderQuantity.pieceCount, orderQuantity.pieceCountUnit),
+      '体积：' + qty(orderQuantity.volume, orderQuantity.volumeUnit),
+      '毛重：' + qty(orderQuantity.grossWeight, orderQuantity.grossWeightUnit),
       '贸易合同号：' + (product.tradeContractNo || '—'),
-      '贸易合同类型：' + (product.tradeContractType || '—')
+      '贸易合同类型：' + (product.tradeContractType || '—'),
+      '单件重量描述：' + (product.pieceWeight ?? '—'),
+      '规格尺寸：' + (product.specDimensions || '—'),
+      '层高描述：' + (product.heightDescription || '—'),
+      '货物描述：' + (product.goodsDescription || '—')
     ].join('\n');
   }
 
-  function serviceInlineInputMarkup(options) {
-    const { value, max, field, routeId, itemId, productId, editable } = options;
-    return '<input class="control" type="number" min="0" step="0.01" value="' + escapeHtml(number(value)) + '" max="' + escapeHtml(number(max)) + '" data-service-inline-field="' + field + '" data-editor-target="route" data-route-id="' + escapeHtml(routeId) + '" data-item-id="' + escapeHtml(itemId) + '" data-product-id="' + escapeHtml(productId) + '" data-service-inline-max="' + escapeHtml(number(max)) + '" aria-label="' + escapeHtml(field) + '"' + (editable ? '' : ' readonly') + '>';
+  function serviceInlineInputMarkup(field, value, max, context, editable) {
+    return '<input class="control" type="number" min="0" step="any" value="' + escapeHtml(number(value)) + '" max="' + escapeHtml(number(max)) +
+      '" data-service-inline-field="' + field.key + '" data-editor-target="' + context.target + '" data-route-id="' + escapeHtml(context.routeId || '') +
+      '" data-item-id="' + escapeHtml(context.itemId || '') + '" data-product-id="' + escapeHtml(context.productId) +
+      '" data-service-inline-max="' + escapeHtml(number(max)) + '" aria-label="' + escapeHtml(field.label) + '"' + (editable ? '' : ' readonly') + '>';
+  }
+
+  function serviceProductRowMarkup(product, selection, context, editable, removeButton) {
+    const fields = productFields.map((field) => {
+      const value = field.allocation
+        ? serviceInlineInputMarkup(field, selection[field.key], product[field.key], context, editable)
+        : productFieldMarkup(field, product[field.key], true);
+      return '<td' + (field.type === 'number' ? ' class="num"' : '') + '>' + value + '</td>';
+    }).join('');
+    return '<tr class="service-product-list-row" data-service-product-row="' + escapeHtml(context.productId) +
+      '" title="' + escapeHtml(productHoverText(product)) + '">' + fields + '<td>' + removeButton + '</td></tr>';
+  }
+
+  function serviceProductTableMarkup(rows) {
+    return '<div class="order-route-items-wrap service-product-list-wrap"><table class="order-route-items order-product-table service-product-table-inline"><thead><tr>' +
+      productHeadings(!orderRouteReadonly()) + '<th>操作</th></tr></thead><tbody>' + (rows ||
+        '<tr><td colspan="' + (productFields.length + 1) + '" class="service-product-empty">未选择商品</td></tr>') + '</tbody></table></div>';
   }
 
   function itemsMarkup(route) {
     const editable = !orderRouteReadonly();
     const routeId = escapeHtml(route.id);
     const rows = (route.items || []).map((item) => {
-      const product = state.orderProducts.find((entry) => (entry.sourceProductId || entry.id) === (item.sourceProductId || item.id)) || item;
-      const productId = product.sourceProductId || product.id;
-      const selection = {
-        standardQty: item.standardQty ?? product.standardQty,
-        standardUnit: item.standardUnit || product.standardUnit || product.unit,
-        pieceCount: item.pieceCount ?? product.pieceCount,
-        pieceCountUnit: item.pieceCountUnit || product.pieceCountUnit || product.unit,
-        volume: item.volume ?? product.volume,
-        volumeUnit: item.volumeUnit || product.volumeUnit || 'm³',
-        grossWeight: item.grossWeight ?? product.grossWeight,
-        grossWeightUnit: item.grossWeightUnit || product.grossWeightUnit || '吨'
-      };
-      const hoverText = productHoverText(product, selection);
-      return '<tr class="service-product-list-row" data-service-product-row="' + escapeHtml(productId) + '">' +
-        '<td><select class="control" disabled aria-label="商品分类">' + selectOptions(commodityCatalog.map((entry) => entry.name), product.name) + '</select></td>' +
-        '<td><input class="control" value="' + escapeHtml(product.description || '') + '" readonly aria-label="商品描述"></td>' +
-        '<td>' + serviceInlineInputMarkup({ value: selection.pieceCount, max: product.pieceCount ?? product.count, field: 'pieceCount', routeId: route.id, itemId: item.id, productId, editable }) + '</td>' +
-        '<td><select class="control" disabled aria-label="件数单位">' + selectOptions(unitOptions, selection.pieceCountUnit) + '</select></td>' +
-        '<td>' + serviceInlineInputMarkup({ value: selection.grossWeight, max: product.grossWeight ?? product.weight, field: 'grossWeight', routeId: route.id, itemId: item.id, productId, editable }) + '</td>' +
-        '<td><select class="control" disabled aria-label="毛重单位">' + selectOptions(['kg', '吨'], selection.grossWeightUnit) + '</select></td>' +
-        '<td>' + serviceInlineInputMarkup({ value: selection.volume, max: product.volume, field: 'volume', routeId: route.id, itemId: item.id, productId, editable }) + '</td>' +
-        '<td><select class="control" disabled aria-label="体积单位">' + selectOptions(['m³', 'CBM'], selection.volumeUnit) + '</select></td>' +
-        '<td>' + serviceInlineInputMarkup({ value: selection.standardQty, max: product.standardQty ?? product.count, field: 'standardQty', routeId: route.id, itemId: item.id, productId, editable }) + '</td>' +
-        '<td><select class="control" disabled aria-label="标准单位">' + selectOptions(['吨', '千克', '立方米', '件', '箱', '托', '桶', '台'], selection.standardUnit) + '</select></td>' +
-        '<td><input class="control" value="' + escapeHtml(product.pieceWeight || '') + '" readonly aria-label="单件重量描述"></td>' +
-        '<td><input class="control" value="' + escapeHtml(product.specDimensions || '') + '" readonly aria-label="规格尺寸"></td>' +
-        '<td><input class="control" value="' + escapeHtml(product.heightDescription || '') + '" readonly aria-label="层高描述"></td>' +
-        '<td><input class="control" value="' + escapeHtml(number(product.overRate)) + '" readonly aria-label="溢装率"></td>' +
-        '<td><input class="control" value="' + escapeHtml(number(product.underRate)) + '" readonly aria-label="短装率"></td>' +
-        '<td><input class="control" value="' + escapeHtml(number(product.goodsValueUnitPrice)) + '" readonly aria-label="货值单价"></td>' +
-        '<td><input class="control" value="' + escapeHtml(number(product.goodsValueAmount)) + '" readonly aria-label="货值金额"></td>' +
-        '<td><select class="control" disabled aria-label="货值币种">' + selectOptions(['CNY', 'USD', 'EUR'], product.goodsValueCurrency) + '</select></td>' +
-        '<td><input class="control" value="' + escapeHtml(product.englishName || '') + '" readonly aria-label="商品英文名"></td>' +
-        '<td><input class="control" value="' + escapeHtml(product.tradeContractNo || '') + '" readonly aria-label="贸易合同号"></td>' +
-        '<td><select class="control" disabled aria-label="贸易合同类型">' + selectOptions(['销售合同', '采购合同', '框架合同'], product.tradeContractType) + '</select></td>' +
-        '<td>' + (editable ? '<button class="service-product-chip-remove" type="button" data-route-action="remove-item" data-route-id="' + routeId + '" data-item-id="' + escapeHtml(item.id) + '" aria-label="移除商品">×</button>' : '') + '</td>' +
-      '</tr>';
+      const source = resolveLinkedItem(item) || item;
+      const product = findOrderProduct(orderProductId(source)) || source;
+      const selection = defaultSelectionFromProduct(item);
+      const context = { target: 'route', routeId: route.id, itemId: item.id, productId: orderProductId(product) };
+      const removeButton = editable ? '<button class="service-product-chip-remove" type="button" data-route-action="remove-item" data-route-id="' +
+        routeId + '" data-item-id="' + escapeHtml(item.id) + '" aria-label="移除商品">×</button>' : '';
+      return serviceProductRowMarkup(product, selection, context, editable, removeButton);
     }).join('');
     return '<div class="order-route-block order-service-products-block" data-service-products data-route-id="' + routeId + '">' +
       '<div class="order-route-block-head"><div class="order-route-block-title">关联订单商品 <span>(' + (route.items || []).length + ')</span></div>' +
       (editable ? '<div class="order-route-block-actions"><button class="detail-btn outline-primary service-product-select-btn" type="button" data-order-product-picker data-picker-target="route" data-route-id="' + routeId + '">选择商品</button></div>' : '') + '</div>' +
-      '<div class="order-route-items-wrap service-product-list-wrap"><table class="order-route-items order-product-table service-product-table-inline"><thead><tr><th>商品分类 *</th><th>商品描述</th><th>件数</th><th>件数单位</th><th>毛重</th><th>毛重单位</th><th>体积</th><th>体积单位</th><th>标准数量 *</th><th>标准单位 *</th><th>单件重量描述</th><th>规格尺寸</th><th>层高描述</th><th>溢装率（%）</th><th>短装率（%）</th><th>货值单价</th><th>货值金额</th><th>货值币种</th><th>商品英文名</th><th>贸易合同号</th><th>贸易合同类型</th><th>操作</th></tr></thead><tbody>' + (rows || '<tr><td colspan="22" class="service-product-empty">未选择商品</td></tr>') + '</tbody></table></div>' +
-    '</div>';
+      serviceProductTableMarkup(rows) + '</div>';
+  }
+
+  function additionalServiceProductTableMarkup(card, editable) {
+    const { ids, selections, quantities } = readServiceProductSelection(card);
+    const rows = ids.map((id) => {
+      const product = findOrderProduct(id);
+      if (!product) return '';
+      const selection = { ...defaultSelectionFromProduct(product), ...selections[id] };
+      if (quantities[id] != null) selection.standardQty = quantities[id];
+      const removeButton = editable ? '<button class="service-product-chip-remove" type="button" data-service-product-remove="' +
+        escapeHtml(id) + '" aria-label="移除商品">×</button>' : '';
+      return serviceProductRowMarkup(product, selection, { target: 'service', productId: id }, editable, removeButton);
+    }).join('');
+    return serviceProductTableMarkup(rows);
   }
 
   function partiesMarkup(route) {
@@ -1634,8 +1681,24 @@
   }
 
   function syncHidden(notify) {
+    if (additionalServiceRequirementsReady) {
+      state.serviceScope = Array.from(pageScope.querySelectorAll('input[name="orderServiceScope"]:checked'), (input) => input.value);
+      state.additionalServiceRequirements = { '报关': [], '仓储': [] };
+      pageScope.querySelectorAll('[data-service-requirement-card]').forEach((card) => {
+        const type = card.dataset.serviceRequirementType;
+        const cards = state.additionalServiceRequirements[type] ||= [];
+        cards.push({ ...readServiceProductSelection(card), remark: card.querySelector('textarea')?.value || '' });
+      });
+    }
     hiddenData.value = JSON.stringify(state);
     if (notify) hiddenData.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  function markOrderProductsSaved() {
+    if (!canMaintainOrderProducts()) return;
+    state.orderProducts.forEach((product) => { product.saved = true; });
+    syncHidden(false);
+    try { if (productSaveKey) window.sessionStorage.setItem(productSaveKey, hiddenData.value); } catch (error) { /* Keep the saved state in the open prototype. */ }
   }
 
   const orderEditableStatuses = ['创建', '驳回'];
@@ -2049,124 +2112,294 @@
     return state.orderProducts.find((item) => orderProductId(item) === productId);
   }
 
-  function syncOrderProductToRoutes(product) {
-    const productId = orderProductId(product);
-    const productKey = orderProductKey(product);
-    state.routes.forEach((route) => {
-      (route.items || []).forEach((item) => {
-        if (item.linkedRouteId || item.linkedItemId) return;
-        if (orderProductId(item) === productId || orderProductKey(item) === productKey) {
-          Object.assign(item, {
-            name: product.name,
-            description: product.description,
-            standardUnit: product.standardUnit,
-            pieceCountUnit: product.pieceCountUnit,
-            grossWeightUnit: product.grossWeightUnit,
-            volumeUnit: product.volumeUnit,
-            tradeContractNo: product.tradeContractNo,
-            tradeContractType: product.tradeContractType,
-            sourceProductId: productId
-          });
-        }
-      });
+  function parseServiceProductData(value, fallback) {
+    try { return value ? JSON.parse(value) : fallback; } catch (error) { return fallback; }
+  }
+
+  function readServiceProductSelection(card) {
+    return {
+      ids: parseServiceProductData(card.dataset.serviceProductIds, []),
+      selections: parseServiceProductData(card.dataset.serviceProductSelections, {}),
+      quantities: parseServiceProductData(card.dataset.serviceProductQuantities, {})
+    };
+  }
+
+  function writeServiceProductSelection(card, { ids, selections, quantities }) {
+    card.dataset.serviceProductIds = JSON.stringify(ids);
+    card.dataset.serviceProductSelections = JSON.stringify(selections);
+    card.dataset.serviceProductQuantities = JSON.stringify(quantities);
+  }
+
+  function referenceToOrderProduct(item, productId) {
+    const visited = new Set();
+    let source = item;
+    while (source?.linkedRouteId && source.linkedItemId && !visited.has(source)) {
+      visited.add(source);
+      source = resolveLinkedItem(source);
+    }
+    return Boolean(source && !visited.has(source) && orderProductId(source) === productId);
+  }
+
+  function productRemovalTargets(productId) {
+    const routes = state.routes.map((route) => ({
+      route,
+      items: (route.items || []).filter((item) => referenceToOrderProduct(item, productId))
+    })).filter(({ items }) => items.length);
+    const cards = Array.from(document.querySelectorAll('[data-service-requirement-card]')).filter((card) =>
+      readServiceProductSelection(card).ids.includes(productId));
+    return { routes, cards };
+  }
+
+  function removeOrderProductReferences(productId) {
+    const { routes, cards } = productRemovalTargets(productId);
+    routes.forEach(({ route, items }) => { route.items = route.items.filter((item) => !items.includes(item)); });
+    cards.forEach((card) => {
+      const { ids, selections, quantities } = readServiceProductSelection(card);
+      delete selections[productId];
+      delete quantities[productId];
+      writeServiceProductSelection(card, { ids: ids.filter((id) => id !== productId), selections, quantities });
+      window.refreshServiceRequirementProducts?.(card);
     });
   }
 
-  function updateOrderProductField(control) {
-    const product = findOrderProduct(control.dataset.productId);
+  function removeOrderProduct(product) {
+    const productId = orderProductId(product);
+    removeOrderProductReferences(productId);
+    state.orderProducts = state.orderProducts.filter((item) => orderProductId(item) !== productId);
+    refreshProductChanges();
+  }
+
+  function refreshProductChanges() {
+    render();
+    syncHidden(true);
+  }
+
+  function renderProductMaintenance() {
+    const rows = maintenanceProducts.map((product) => {
+      const id = orderProductId(product);
+      const confirming = maintenanceDeletion?.id === id;
+      const note = confirming ? '<div class="order-product-delete-note" role="status">同步移除 ' + maintenanceDeletion.count + ' 条服务要求中的引用</div>' : '';
+      const actions = confirming
+        ? orderProductActionButton('confirm-remove', product, '确认删除', 'order-route-row-action order-product-danger') +
+          orderProductActionButton('cancel-remove', product, '取消')
+        : orderProductActionButton('copy', product, '复制') +
+          orderProductActionButton('remove', product, '删除', 'order-route-row-action order-product-danger');
+      return '<tr data-maintenance-product="' + escapeHtml(id) + '">' + productCellsMarkup(product, false) +
+        '<td class="order-product-action-col">' + note + '<div class="order-product-row-actions">' + actions + '</div></td></tr>';
+    }).join('');
+    const list = productMaintenance.querySelector('[data-product-maintenance-list]');
+    const { scrollLeft, scrollTop } = list;
+    list.innerHTML = '<table class="order-route-items order-product-table" aria-label="维护订单商品"><thead><tr>' +
+      productHeadings(true) + '<th class="order-product-action-col">操作</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="' + (productFields.length + 1) + '" class="order-product-empty">暂无商品</td></tr>') + '</tbody></table>';
+    list.scrollTo(scrollLeft, scrollTop);
+  }
+
+  function openProductEditor(product) {
+    productEditorId = orderProductId(product);
+    productEditor.querySelector('[data-product-editor-error]').hidden = true;
+    productEditor.querySelector('[data-product-editor-fields]').innerHTML = productFields.map((field) =>
+      '<label class="field"><span class="field-label">' + escapeHtml(field.label) + (field.required ? ' <i class="product-required">*</i>' : '') +
+      '</span>' + productFieldMarkup(field, product[field.key], !field.allocation) + '</label>').join('');
+    productEditor.showModal();
+    productEditor.querySelector('.order-product-editor-grid input:not([readonly]), .order-product-editor-grid select:enabled')?.focus();
+  }
+
+  function syncProductAllocations(product) {
+    const { routes, cards } = productRemovalTargets(orderProductId(product));
+    const clampSelection = (selection) => {
+      allocationFields.forEach(({ key }) => {
+        if (number(selection[key]) > number(product[key])) selection[key] = product[key];
+        const unit = allocationUnits[key];
+        selection[unit] = product[unit];
+      });
+    };
+    routes.forEach(({ items }) => items.forEach((item) => {
+      productFields.filter((field) => !field.allocation).forEach(({ key }) => { item[key] = product[key]; });
+      clampSelection(item);
+      item.count = item.standardQty;
+      item.weight = item.grossWeight;
+      item.vol = item.volume;
+    }));
+    cards.forEach((card) => {
+      const data = readServiceProductSelection(card);
+      const id = orderProductId(product);
+      const selection = { ...defaultSelectionFromProduct(product), ...data.selections[id] };
+      if (data.quantities[id] != null) selection.standardQty = data.quantities[id];
+      clampSelection(selection);
+      data.selections[id] = selection;
+      data.quantities[id] = selection.standardQty;
+      writeServiceProductSelection(card, data);
+      window.refreshServiceRequirementProducts?.(card);
+    });
+  }
+
+  function productFieldValue(control) {
+    return control.type === 'number' && control.value !== '' ? control.valueAsNumber : control.value.trim();
+  }
+
+  function productQuantityError(productId, standardQty) {
+    const { routes } = productRemovalTargets(productId);
+    const minimum = Math.max(0, ...routes.flatMap(({ route, items }) => items.filter((item) => !item.linkedRouteId)
+      .map((item) => referenceSummary(route, item).demandRefQty)));
+    return number(standardQty) < minimum ? '标准数量不得低于物流需求已引用数量 ' + minimum + '。' : '';
+  }
+
+  function syncProductAliases(product) {
+    product.count = product.standardQty;
+    product.weight = product.grossWeight;
+    product.vol = product.volume;
+    product.unit = product.standardUnit;
+  }
+
+  function confirmProductEdit(event) {
+    event.preventDefault();
+    const product = findOrderProduct(productEditorId);
+    if (!product || !canMaintainOrderProducts()) return;
+    const form = event.currentTarget;
+    const standardQty = form.elements.namedItem('standardQty');
+    const message = productQuantityError(productEditorId, standardQty.value);
+    if (message) {
+      const error = productEditor.querySelector('[data-product-editor-error]');
+      error.textContent = message;
+      error.hidden = false;
+      standardQty.focus();
+      return;
+    }
+    allocationFields.forEach(({ key }) => { product[key] = productFieldValue(form.elements.namedItem(key)); });
+    syncProductAliases(product);
+    syncProductAllocations(product);
+    productEditor.close();
+    refreshProductChanges();
+  }
+
+  function addMaintenanceProduct(source) {
+    const values = source ? Object.fromEntries(productFields.map(({ key }) => [key, source[key]])) :
+      { standardQty: '', standardUnit: '', pieceWeight: '' };
+    const id = 'P' + Date.now() + '-' + (++newProductSequence);
+    const product = { ...normalizeItem(values), ...values, id, sourceProductId: id, saved: false };
+    const index = source ? maintenanceProducts.indexOf(source) + 1 : maintenanceProducts.length;
+    maintenanceProducts.splice(index, 0, product);
+    renderProductMaintenance();
+    productMaintenance.querySelector('[data-maintenance-product="' + CSS.escape(id) + '"] select[name="name"]')?.focus();
+  }
+
+  function handleProductMaintenanceAction(button) {
+    if (!canMaintainOrderProducts()) return;
+    const action = button.dataset.orderProductAction;
+    const productId = button.dataset.productId;
+    const product = maintenanceProducts.find((item) => orderProductId(item) === productId);
+    if (action === 'add' || (action === 'copy' && product)) {
+      addMaintenanceProduct(product);
+      return;
+    }
     if (!product) return;
-    const field = control.dataset.orderProductField;
-    if (!field) return;
-    product[field] = control.value;
-    if (field === 'standardQty') product.count = control.value;
-    if (field === 'grossWeight') product.weight = control.value;
-    if (field === 'volume') product.vol = control.value;
-    syncOrderProductToRoutes(product);
-    document.querySelectorAll('[data-service-requirement-card]').forEach((card) => window.refreshServiceRequirementProducts?.(card));
+    if (action === 'remove') {
+      const { routes, cards } = productRemovalTargets(productId);
+      const count = routes.length + cards.length;
+      if (count) {
+        maintenanceDeletion = { id: productId, count };
+        renderProductMaintenance();
+        productMaintenance.querySelector('[data-order-product-action="cancel-remove"]')?.focus();
+        return;
+      }
+    }
+    if (action === 'remove' || action === 'confirm-remove') {
+      maintenanceProducts = maintenanceProducts.filter((item) => orderProductId(item) !== productId);
+    }
+    maintenanceDeletion = null;
+    renderProductMaintenance();
+  }
+
+  function updateMaintenanceField(event) {
+    const control = event.target;
+    if (!control.matches('input.control, select.control') || control.readOnly || control.disabled) return;
+    const row = control.closest('[data-maintenance-product]');
+    if (!row) return;
+    const product = maintenanceProducts.find((item) => orderProductId(item) === row.dataset.maintenanceProduct);
+    product[control.name] = productFieldValue(control);
+    control.setCustomValidity('');
+  }
+
+  function confirmProductMaintenance(event) {
+    event.preventDefault();
+    if (!canMaintainOrderProducts()) return;
+    const previous = new Map(state.orderProducts.map((product) => [orderProductId(product), product]));
+    const changed = maintenanceProducts.filter((product) => {
+      const original = previous.get(orderProductId(product));
+      return !original || productFields.some(({ key }) => original[key] !== product[key]);
+    });
+    for (const product of changed) {
+      const id = orderProductId(product);
+      const original = previous.get(id);
+      if (!original || original.standardQty === product.standardQty) continue;
+      const message = productQuantityError(id, product.standardQty);
+      if (message) {
+        const control = productMaintenance.querySelector('[data-maintenance-product="' + CSS.escape(id) + '"] input[name="standardQty"]');
+        control.setCustomValidity(message);
+        control.reportValidity();
+        return;
+      }
+    }
+    const remaining = new Set(maintenanceProducts.map(orderProductId));
+    const removed = [...previous.keys()].filter((id) => !remaining.has(id));
+    productMaintenance.close();
+    if (!changed.length && !removed.length) return;
+    state.orderProducts = maintenanceProducts;
+    removed.forEach(removeOrderProductReferences);
+    changed.forEach((product) => {
+      syncProductAliases(product);
+      if (previous.has(orderProductId(product))) syncProductAllocations(product);
+    });
+    refreshProductChanges();
   }
 
   function handleOrderProductAction(button) {
-    if (orderRouteReadonly()) return;
+    if (!canMaintainOrderProducts()) return;
     const action = button.dataset.orderProductAction;
-    if (action === 'add') {
-      const source = commodityCatalog[0];
-      const now = Date.now();
-      const product = normalizeItem({
-        id: 'P' + now,
-        sourceProductId: 'P' + now,
-        name: source?.name || '新商品',
-        description: source?.desc || '',
-        standardQty: 1,
-        standardUnit: source?.unit || '件',
-        pieceCount: 1,
-        pieceCountUnit: source?.unit || '件',
-        grossWeight: 0,
-        grossWeightUnit: '吨',
-        volume: 0,
-        volumeUnit: 'm³',
-        tradeContractNo: '',
-        tradeContractType: '销售合同',
-        goodsValueUnitPrice: 0,
-        goodsValueAmount: 0,
-        goodsValueCurrency: 'CNY'
-      });
-      state.orderProducts.push(product);
-      render();
-      notify('success', '已新增 1 项订单商品，可继续维护数量及合同信息。');
+    if (action === 'maintain') {
+      maintenanceProducts = state.orderProducts.map((product) => ({ ...product }));
+      maintenanceDeletion = null;
+      renderProductMaintenance();
+      productMaintenance.querySelector('[data-product-maintenance-list]').scrollTo(0, 0);
+      productMaintenance.showModal();
       return;
     }
     const product = findOrderProduct(button.dataset.productId);
     if (!product) return;
-    if (action === 'duplicate') {
-      const copy = normalizeItem(JSON.parse(JSON.stringify(product)));
-      copy.id = 'P' + Date.now() + Math.floor(Math.random() * 1000);
-      copy.sourceProductId = copy.id;
-      copy.name = product.name + '（副本）';
-      state.orderProducts.push(copy);
-      render();
-      notify('success', '已复制订单商品。');
+    if (action === 'remove') {
+      const { routes, cards } = productRemovalTargets(orderProductId(product));
+      const referenceCount = routes.length + cards.length;
+      if (!referenceCount) {
+        removeOrderProduct(product);
+        return;
+      }
+      pendingProductDeletion = orderProductId(product);
+      productDeleteConfirm.querySelector('[data-product-delete-message]').textContent = '「' + product.name + '」已被 ' +
+        referenceCount + ' 条服务要求引用。确认后将同步移除这些服务要求中的商品明细。';
+      productDeleteConfirm.showModal();
       return;
     }
-    if (action === 'remove') {
-      state.orderProducts = state.orderProducts.filter((item) => orderProductId(item) !== orderProductId(product));
-      state.routes.forEach((route) => {
-        route.items = (route.items || []).filter((item) => item.linkedRouteId || item.linkedItemId || orderProductId(item) !== orderProductId(product));
-      });
-      render();
-      notify('success', '订单商品已删除，相关服务要求中的商品选择已同步移除。');
-    }
+    if (action === 'quick-edit') openProductEditor(product);
   }
 
   function orderProductPickerMarkup(selectedIds) {
     const rows = state.orderProducts.map((product) => {
       const productId = orderProductId(product);
       const checked = selectedIds.includes(productId);
+      const fields = productFields.map((field) => {
+        const rawValue = product[field.key];
+        const value = rawValue === '' || rawValue == null ? '—' : rawValue + (field.heading ? '%' : '');
+        return '<td' + (field.type === 'number' ? ' class="num"' : '') + '><span class="order-product-picker-readonly-text" title="' +
+          escapeHtml(value) + '">' + escapeHtml(value) + '</span></td>';
+      }).join('');
       return '<tr class="order-product-picker-row' + (checked ? ' selected' : '') + '" data-product-picker-row="' + escapeHtml(productId) + '">' +
-        '<td class="order-product-picker-check"><input type="checkbox" data-product-picker-item="' + escapeHtml(productId) + '" aria-label="选择' + escapeHtml(product.name || '商品') + '"' + (checked ? ' checked' : '') + '></td>' +
-        '<td><strong>' + escapeHtml(product.name || '未命名商品') + '</strong></td>' +
-        '<td><span class="order-product-picker-readonly-text">' + escapeHtml(product.description || '—') + '</span></td>' +
-        '<td class="num">' + escapeHtml(number(product.pieceCount ?? product.count)) + '</td>' +
-        '<td>' + escapeHtml(product.pieceCountUnit || '—') + '</td>' +
-        '<td class="num">' + escapeHtml(number(product.grossWeight ?? product.weight)) + '</td>' +
-        '<td>' + escapeHtml(product.grossWeightUnit || '—') + '</td>' +
-        '<td class="num">' + escapeHtml(number(product.volume)) + '</td>' +
-        '<td>' + escapeHtml(product.volumeUnit || '—') + '</td>' +
-        '<td class="num">' + escapeHtml(number(product.standardQty ?? product.count)) + '</td>' +
-        '<td>' + escapeHtml(product.standardUnit || '—') + '</td>' +
-        '<td><span class="order-product-picker-readonly-text">' + escapeHtml(product.pieceWeight || '—') + '</span></td>' +
-        '<td>' + escapeHtml(product.specDimensions || '—') + '</td>' +
-        '<td><span class="order-product-picker-readonly-text">' + escapeHtml(product.heightDescription || '—') + '</span></td>' +
-        '<td class="num">' + escapeHtml(number(product.overRate)) + '%</td>' +
-        '<td class="num">' + escapeHtml(number(product.underRate)) + '%</td>' +
-        '<td class="num">' + escapeHtml(number(product.goodsValueUnitPrice)) + '</td>' +
-        '<td class="num">' + escapeHtml(number(product.goodsValueAmount)) + '</td>' +
-        '<td>' + escapeHtml(product.goodsValueCurrency || '—') + '</td>' +
-        '<td>' + escapeHtml(product.englishName || '—') + '</td>' +
-        '<td>' + escapeHtml(product.tradeContractNo || '—') + '</td>' +
-        '<td>' + escapeHtml(product.tradeContractType || '—') + '</td>' +
-      '</tr>';
+        '<td class="order-product-picker-check"><input type="checkbox" data-product-picker-item="' + escapeHtml(productId) +
+        '" aria-label="选择' + escapeHtml(product.name || '商品') + '"' + (checked ? ' checked' : '') + '></td>' + fields + '</tr>';
     }).join('');
-    return '<div class="order-product-picker-table-wrap"><table class="order-product-picker-table order-product-picker-table-full"><thead><tr><th></th><th>商品分类</th><th>商品描述</th><th>件数</th><th>件数单位</th><th>毛重</th><th>毛重单位</th><th>体积</th><th>体积单位</th><th>标准数量</th><th>标准单位</th><th>单件重量描述</th><th>规格尺寸</th><th>层高描述</th><th>溢装率（%）</th><th>短装率（%）</th><th>货值单价</th><th>货值金额</th><th>货值币种</th><th>商品英文名</th><th>贸易合同号</th><th>贸易合同类型</th></tr></thead><tbody>' + (rows || '<tr><td colspan="22" class="order-product-picker-empty">订单商品明细为空，请先在商品明细模块添加商品。</td></tr>') + '</tbody></table></div>';
+    return '<div class="order-product-picker-table-wrap"><table class="order-product-picker-table order-product-picker-table-full"><thead><tr><th></th>' +
+      productHeadings(false) + '</tr></thead><tbody>' + (rows || '<tr><td colspan="' + (productFields.length + 1) +
+      '" class="order-product-picker-empty">暂无订单商品</td></tr>') + '</tbody></table></div>';
   }
 
   function selectedProductIdsForContext(context) {
@@ -2176,7 +2409,7 @@
       return (route?.items || []).map((item) => orderProductId(item) || state.orderProducts.find((product) => orderProductKey(product) === orderProductKey(item))?.sourceProductId).filter(Boolean);
     }
     if (context.card) {
-      try { return JSON.parse(context.card.dataset.serviceProductIds || '[]'); } catch (error) { return []; }
+      return readServiceProductSelection(context.card).ids;
     }
     return [];
   }
@@ -2238,8 +2471,7 @@
       notify('success', '已为当前服务要求选择 ' + ids.length + ' 项订单商品，请继续编辑本次数量。');
     } else if (orderProductPickerContext.card) {
       const card = orderProductPickerContext.card;
-      let existingSelections = {};
-      try { existingSelections = JSON.parse(card.dataset.serviceProductSelections || '{}'); } catch (error) { existingSelections = {}; }
+      const existingSelections = readServiceProductSelection(card).selections;
       const selections = {};
       const quantities = {};
       ids.forEach((id) => {
@@ -2247,12 +2479,11 @@
         selections[id] = existingSelections[id] || defaultSelectionFromProduct(product);
         quantities[id] = selections[id].standardQty;
       });
-      card.dataset.serviceProductIds = JSON.stringify(ids);
-      card.dataset.serviceProductSelections = JSON.stringify(selections);
-      card.dataset.serviceProductQuantities = JSON.stringify(quantities);
+      writeServiceProductSelection(card, { ids, selections, quantities });
       window.refreshServiceRequirementProducts?.(card);
       notify('success', '已关联 ' + ids.length + ' 项订单商品，请继续编辑本次数量。');
     }
+    syncHidden(true);
     closeOrderProductPicker();
   }
 
@@ -2351,6 +2582,7 @@
       Object.keys(selections).forEach((id) => { quantities[id] = selections[id].standardQty; });
       card.dataset.serviceProductSelections = JSON.stringify(selections);
       card.dataset.serviceProductQuantities = JSON.stringify(quantities);
+      syncHidden(false);
       window.refreshServiceRequirementProducts?.(card);
     }
     closeServiceProductEditor();
@@ -2379,15 +2611,14 @@
     } else if (target === 'service') {
       const card = control.closest('[data-service-requirement-card]');
       if (!card) return;
-      let selections = {};
-      try { selections = JSON.parse(card.dataset.serviceProductSelections || '{}'); } catch (error) { selections = {}; }
+      const data = readServiceProductSelection(card);
       const product = findOrderProduct(productId);
-      selections[productId] = { ...defaultSelectionFromProduct(product), ...(selections[productId] || {}) };
-      selections[productId][field] = value;
-      const quantities = {};
-      Object.keys(selections).forEach((id) => { quantities[id] = selections[id].standardQty; });
-      card.dataset.serviceProductSelections = JSON.stringify(selections);
-      card.dataset.serviceProductQuantities = JSON.stringify(quantities);
+      data.selections[productId] = { ...defaultSelectionFromProduct(product), ...data.selections[productId] };
+      if (data.quantities[productId] != null) data.selections[productId].standardQty = data.quantities[productId];
+      data.selections[productId][field] = value;
+      data.quantities[productId] = data.selections[productId].standardQty;
+      writeServiceProductSelection(card, data);
+      syncHidden(false);
     }
   }
 
@@ -2860,7 +3091,6 @@
       return;
     }
     if (event.target.matches('[data-service-inline-field]')) { updateServiceProductInlineField(event.target); return; }
-    if (event.target.matches('[data-order-product-field]')) { updateOrderProductField(event.target); return; }
     if (hierarchyMode && event.target.matches('[data-arrangement-quantity]')) {
       const arrangement = findRoute(event.target.dataset.routeId);
       if (arrangement) arrangement.hierarchyQuantity = Math.max(0, number(event.target.value));
@@ -2886,7 +3116,6 @@
       updateServiceProductInlineField(event.target);
       return;
     }
-    if (event.target.matches('[data-order-product-field]')) { updateOrderProductField(event.target); render(); return; }
     if (hierarchyMode && event.target.matches('[data-arrangement-upstream]')) {
       const topRoute = state.routes.find((route) => (route.items || []).some((product) => product.id === event.target.dataset.productId));
       const product = topRoute?.items.find((item) => item.id === event.target.dataset.productId);
@@ -2930,6 +3159,24 @@
   orderProductPickerConfirm?.addEventListener('click', confirmOrderProductPicker);
   orderProductPicker?.addEventListener('click', (event) => { if (event.target === orderProductPicker) closeOrderProductPicker(); });
   orderProductPickerBody?.addEventListener('change', (event) => { if (event.target.matches('[data-product-picker-item]')) updateOrderProductPickerSummary(); });
+
+  [productMaintenance, productEditor, productDeleteConfirm].forEach((dialog) => {
+    dialog?.addEventListener('click', (event) => {
+      if (event.target.closest('[data-product-dialog-close]')) dialog.close();
+    });
+  });
+  productMaintenance?.addEventListener('click', (event) => {
+    const action = event.target.closest('[data-order-product-action]');
+    if (action) handleProductMaintenanceAction(action);
+  });
+  productMaintenance?.addEventListener('input', updateMaintenanceField);
+  productMaintenance?.querySelector('form').addEventListener('submit', confirmProductMaintenance);
+  productEditor?.querySelector('form').addEventListener('submit', confirmProductEdit);
+  productDeleteConfirm?.querySelector('[data-product-delete-apply]').addEventListener('click', () => {
+    const product = findOrderProduct(pendingProductDeletion);
+    productDeleteConfirm.close();
+    if (product && canMaintainOrderProducts()) removeOrderProduct(product);
+  });
   serviceProductEditorClose?.addEventListener('click', closeServiceProductEditor);
   serviceProductEditorCancel?.addEventListener('click', closeServiceProductEditor);
   serviceProductEditorSave?.addEventListener('click', saveServiceProductEditor);
@@ -2988,6 +3235,7 @@
   });
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
+    if (productMaintenance?.open || productEditor?.open || productDeleteConfirm?.open) return;
     if (serviceProductEditor && !serviceProductEditor.hidden) closeServiceProductEditor();
     else if (orderProductPicker && !orderProductPicker.hidden) closeOrderProductPicker();
     else if (feeRouteMenu && !feeRouteMenu.hidden) closeFeeRouteMenu();
@@ -3003,6 +3251,17 @@
 
   window.OrderRoutesValidation = {
     getOrderProducts: () => state.orderProducts,
+    markOrderProductsSaved,
+    additionalServiceProductTableMarkup,
+    defaultSelectionFromProduct,
+    readServiceProductSelection,
+    writeServiceProductSelection,
+    getAdditionalServiceRequirements: (type) => state.additionalServiceRequirements?.[type],
+    initializeAdditionalServiceRequirements: () => {
+      additionalServiceRequirementsReady = true;
+      syncHidden(false);
+    },
+    syncAdditionalServiceRequirements: (changed = false) => syncHidden(changed),
     validateReferences: () => validateReferencedItemQuantities(),
     validateSubmitReferences: () => validateSubmitReferences(),
     getLastError: () => window.__lastOrderReferenceError || '',
@@ -3017,7 +3276,7 @@
   const serviceScopeInputs = Array.from(document.querySelectorAll('input[name="orderServiceScope"]'));
   serviceScopeInputs.forEach((input) => input.addEventListener('change', () => render()));
   const singleTransportScenario = new URLSearchParams(window.location.search).get('scenario') === 'single-transport';
-  if (orderRouteReadonly() && !singleTransportScenario) {
+  if (orderRouteReadonly() && !singleTransportScenario && !savedProductState && !window.__restoredOrderDraft?.fields?.['运输线路数据']) {
     state.routes = pendingReviewCoverageRoutes();
     activeRouteAnchorIndex = 0;
   }
