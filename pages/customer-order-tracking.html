@@ -1581,7 +1581,7 @@ body.locked{overflow:hidden}
   .demand-head span:nth-child(5),.demand-head span:nth-child(6),.demand-head span:nth-child(7),
   .demand-row>*:nth-child(5),.demand-row>*:nth-child(6),.demand-row>*:nth-child(7){display:none}
 }/* ============ V2：物流委托 + 任务（两列布局第一列） ============ */
-.consignment{position:relative;border:1px solid #cbd6ec;border-radius:8px;margin-bottom:10px;background:#fff;overflow:hidden}
+.consignment{position:relative;border:1px solid #cbd6ec;border-radius:8px;margin-bottom:10px;background:#fff;overflow:hidden;container:consignment / inline-size}
 .consignment.active{border-color:#7da8ff;box-shadow:0 0 0 2px rgba(47,116,255,.09)}
 
 .consignment-head{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 15px;cursor:pointer;background:#f4f7fd}
@@ -1825,6 +1825,16 @@ body.locked{overflow:hidden}
 .consignment-no{flex:0 0 auto;font-size:9.5px;color:#a8b3c2;font-variant-numeric:tabular-nums;white-space:nowrap}
 .consignment-supplier{flex:0 1 auto;min-width:0;max-width:230px;display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:6px;background:#e9f0fb;border:1px solid #d5e2f6;font-size:11px;font-weight:700;color:#22406b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .consignment-supplier i{font-size:9.5px;color:#6d90c4;flex:none}
+.consignment-supplier-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.consignment-feedback{flex:none}
+.consignment-feedback-separator{color:#8295ae}
+.consignment-meta{display:contents}
+@container consignment (max-width:550px){
+  .consignment-head{flex-wrap:wrap;row-gap:6px}
+  .consignment-name{flex:1 1 0}
+  .consignment-meta{display:flex;flex:1 1 100%;min-width:0;align-items:center;gap:8px;padding-left:14px}
+  .consignment-head .consignment-supplier{margin-left:0;margin-right:auto}
+}
 /* ===== 任务卡片：头部线路详情 ===== */
 .task-block .tk-head .route{flex:1 1 auto;min-width:0;display:inline-flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap}
 .task-block .tk-head .route .nd{display:inline-flex;align-items:center;gap:5px;min-width:0;font-size:12.5px;font-weight:700;color:#22334a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3382,7 +3392,7 @@ const STATUS_COLOR={running:"#2f74ff",failed:"#e9564a",exception:"#e9564a",pendi
 /* ============ 真实数据（测试环境 需求单 FLR202609240003 / 客户订单 FCO202609240004） ============ */
 const ORDER_NOTE="FLR202609240003";
 const consignments=[
-  {id:"C10",entrustId:"DEMO-C10",name:"示例·水运集装箱",version:"FLMT202610130007（V1.0）",status:"running",statusText:"执行中",supplier:"中联铁运集团有限公司",taskIds:["T15"],sales:"庄巧玲",department:"件杂部",fields:{委托方:"厦门建发亚投新能源物流有限公司",业务类型:"内贸",业务员核算组:"件杂部",业务员公司:"厦门建发亚投新能源物流有限公司",作业组织:"件杂部",作业组织人员:"王静铭",反馈方式:"自反馈"},attachments:[],expanded:true},
+  {id:"C10",entrustId:"DEMO-C10",name:"示例·水运集装箱",version:"FLMT202610130007（V1.0）",status:"running",statusText:"执行中",supplier:"中联铁运集团有限公司",taskIds:["T15"],sales:"庄巧玲",department:"件杂部",fields:{委托方:"厦门建发亚投新能源物流有限公司",业务类型:"内贸",业务员核算组:"件杂部",业务员公司:"厦门建发亚投新能源物流有限公司",作业组织:"件杂部",作业组织人员:"王静铭",反馈方式:"协同反馈"},attachments:[],expanded:true},
   {id:"C11",entrustId:"DEMO-C11",name:"示例·汽运超长载具(12台)",version:"FLMT202610130008（V1.0）",status:"running",statusText:"执行中",supplier:"厦门明通和供应链有限公司",taskIds:["T16"],sales:"庄巧玲",department:"件杂部",fields:{委托方:"厦门建发亚投新能源物流有限公司",业务类型:"内贸",业务员核算组:"件杂部",业务员公司:"厦门建发亚投新能源物流有限公司",作业组织:"件杂部",作业组织人员:"王静铭",反馈方式:"自反馈"},attachments:[],expanded:true},
   {id:"C12",entrustId:"DEMO-C12",name:"示例·超长线路(多经停 7 站)",version:"FLMT202610130009（V1.0）",status:"running",statusText:"执行中",supplier:"中联铁运集团有限公司",taskIds:["T17"],sales:"王静铭",department:"件杂部",fields:{委托方:"厦门建发亚投新能源物流有限公司",业务类型:"内贸",业务员核算组:"件杂部",业务员公司:"厦门建发亚投新能源物流有限公司",作业组织:"件杂部",作业组织人员:"王静铭",反馈方式:"自反馈"},attachments:[],expanded:true},
   {id:"C4",entrustId:"DEMO-C4",name:"示例·准备委托",version:"FLMT202610130001（V1.0）",status:"prepare",statusText:"准备",supplier:"厦门明通和供应链有限公司",taskIds:["T7"],sales:"庄巧玲",department:"件杂部",fields:{委托方:"厦门建发亚投新能源物流有限公司",业务类型:"内贸",业务员核算组:"件杂部",业务员公司:"厦门建发亚投新能源物流有限公司",作业组织:"件杂部",作业组织人员:"王静铭",反馈方式:"自反馈"},attachments:[],expanded:true},
@@ -3858,6 +3868,8 @@ function renderConsignments(){
   consignmentList.innerHTML=list.map(c=>{
     const l=tasksOf(c.id);
     const open=state.openConsignments[c.id]!==false;
+    const feedback=c.fields?.反馈方式;
+    const supplierLabel=feedback?`${c.supplier} | ${feedback}`:c.supplier;
     return `
     <article class="consignment ${c.status} ${c.id===state.consignmentId?"active":""}" data-cid="${c.id}">
       <div class="consignment-head" data-ctoggle="${c.id}">
@@ -3865,9 +3877,11 @@ function renderConsignments(){
         <span class="consignment-name">${esc(c.name)}</span>
         <button class="cons-link" data-cdetail="${c.id}" title="查看物流委托详情" aria-label="查看物流委托详情">详情 <span class="lnk-arrow">›</span></button>
         <span class="consignment-no" title="${esc(c.version)}">${esc(c.version)}</span>
-        <span class="consignment-supplier" title="${esc(c.supplier)}"><i class="fa-solid fa-building"></i>${esc(c.supplier)}</span>
-        <span class="consignment-count">${l.length} 个任务</span>
-        <span class="status ${c.status}">${esc(c.statusText)}</span>
+        <div class="consignment-meta">
+          <span class="consignment-supplier" title="${esc(supplierLabel)}"><i class="fa-solid fa-building" aria-hidden="true"></i><span class="consignment-supplier-name">${esc(c.supplier)}</span>${feedback?` <span class="consignment-feedback"><span class="consignment-feedback-separator">|</span> ${esc(feedback)}</span>`:""}</span>
+          <span class="consignment-count">${l.length} 个任务</span>
+          <span class="status ${c.status}">${esc(c.statusText)}</span>
+        </div>
       </div>
       <div class="task-list"${open?"":" hidden"}>
         ${l.length?l.map(taskBlockHtml).join(""):'<div class="empty small">该委托下暂无运输任务</div>'}
@@ -5051,7 +5065,7 @@ document.addEventListener('click', function (event) {
           业务员公司: '厦门建发生物流有限公司',
           作业组织: '数字化中心',
           作业组织人员: '黄瑞钰',
-          反馈方式: '自反馈'
+          反馈方式: delegation.feedback || '自反馈'
         },
         attachments: [],
         expanded: true
