@@ -29,7 +29,6 @@
   const orderProductPickerCancel = document.getElementById('orderProductPickerCancel');
   const orderProductPickerConfirm = document.getElementById('orderProductPickerConfirm');
   const productMaintenance = document.getElementById('orderProductMaintenance');
-  const productEditor = document.getElementById('orderProductEditor');
   const productDeleteConfirm = document.getElementById('orderProductDeleteConfirm');
   const serviceProductEditor = document.getElementById('serviceProductEditor');
   const serviceProductEditorName = document.getElementById('serviceProductEditorName');
@@ -57,7 +56,6 @@
   const pageScope = document.getElementById('orderDetailForm');
   let linkPickerRouteId = null;
   let orderProductPickerContext = null;
-  let productEditorId = '';
   let maintenanceProducts = [];
   let maintenanceDeletion = null;
   let pendingProductDeletion = null;
@@ -149,6 +147,10 @@
   ];
   const allocationFields = productFields.filter((field) => field.allocation);
   const allocationUnits = { pieceCount: 'pieceCountUnit', grossWeight: 'grossWeightUnit', volume: 'volumeUnit', standardQty: 'standardUnit' };
+  const orderProductColumns = productFields.filter(({ key }) => !Object.values(allocationUnits).includes(key)).map((field) => ({
+    ...field,
+    unitField: productFields.find(({ key }) => key === allocationUnits[field.key])
+  }));
 
   const escapeHtml = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   const number = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : (fallback || 0);
@@ -1274,14 +1276,22 @@
       (type === 'number' ? ' min="0" step="any"' : '') + (readonly ? ' readonly' : '') + '>';
   }
 
-  function productHeadings(showRequired) {
-    return productFields.map((field) => '<th' + (field.type === 'number' ? ' class="num"' : '') + '>' +
-      escapeHtml(field.heading || field.label) + (showRequired && field.required ? ' *' : '') + '</th>').join('');
+  function productHeadings(showRequired, columns = productFields) {
+    return columns.map((field) => {
+      const className = field.unitField ? ' class="order-product-quantity-col"' : field.type === 'number' ? ' class="num"' : '';
+      const label = (field.heading || field.label) + (field.unitField ? ' / 单位' : '');
+      return '<th' + className + '>' + escapeHtml(label) + (showRequired && field.required ? ' *' : '') + '</th>';
+    }).join('');
   }
 
   function productCellsMarkup(product, readonly) {
-    return productFields.map((field) => '<td' + (field.type === 'number' ? ' class="num"' : '') + '>' +
-      productFieldMarkup(field, product[field.key], readonly || (product.saved && !field.allocation)) + '</td>').join('');
+    const control = (field) => productFieldMarkup(field, product[field.key], readonly || (product.saved && !field.allocation));
+    return orderProductColumns.map((field) => {
+      if (field.unitField) {
+        return '<td><div class="order-product-quantity">' + control(field) + control(field.unitField) + '</div></td>';
+      }
+      return '<td' + (field.type === 'number' ? ' class="num"' : '') + '>' + control(field) + '</td>';
+    }).join('');
   }
 
   function canMaintainOrderProducts() {
@@ -1289,9 +1299,12 @@
       (manualCreate || pageScope.querySelector('select[aria-label="来源类型"]')?.value === '手动创建');
   }
 
-  function orderProductActionButton(action, product, label, className = 'order-route-row-action') {
-    return '<button type="button" class="' + className + '" data-order-product-action="' + action + '" data-product-id="' +
-      escapeHtml(orderProductId(product)) + '">' + label + '</button>';
+  function orderProductActionButton(action, product, label, icon) {
+    const attributes = ' data-order-product-action="' + action + '" data-product-id="' + escapeHtml(orderProductId(product)) + '"';
+    const danger = action === 'remove' || action === 'confirm-remove' ? ' order-product-danger' : '';
+    if (!icon) return '<button type="button" class="order-route-row-action' + danger + '"' + attributes + '>' + label + '</button>';
+    return '<button type="button" class="order-route-icon-btn' + danger + '"' + attributes +
+      ' aria-label="' + label + '" title="' + label + '"><svg aria-hidden="true"><use href="#p-' + icon + '"/></svg></button>';
   }
 
   function orderProductsTableMarkup() {
@@ -1299,13 +1312,12 @@
     const showRequired = !orderRouteReadonly();
     const rows = state.orderProducts.map((item) => {
       const actions = editable ? '<td class="order-product-action-col"><div class="order-product-row-actions">' +
-        orderProductActionButton('quick-edit', item, '编辑') +
-        orderProductActionButton('remove', item, '删除', 'order-route-row-action order-product-danger') + '</div></td>' : '';
+        orderProductActionButton('remove', item, '删除') + '</div></td>' : '';
       return '<tr data-order-product-row="' + escapeHtml(orderProductId(item)) + '">' + productCellsMarkup(item, true) + actions + '</tr>';
     }).join('');
-    const columnCount = productFields.length + Number(editable);
-    return '<div class="order-product-table-wrap"><div class="order-route-items-wrap"><table class="order-route-items order-product-table" aria-label="客户订单商品明细">' +
-      '<thead><tr>' + productHeadings(showRequired) + (editable ? '<th class="order-product-action-col">操作</th>' : '') + '</tr></thead><tbody>' +
+    const columnCount = orderProductColumns.length + Number(editable);
+    return '<div class="order-product-table-wrap"><div class="order-route-items-wrap"><table class="order-route-items order-product-table order-product-quantity-table" aria-label="客户订单商品明细">' +
+      '<thead><tr>' + productHeadings(showRequired, orderProductColumns) + (editable ? '<th class="order-product-action-col">操作</th>' : '') + '</tr></thead><tbody>' +
       (rows || '<tr><td class="order-product-empty" colspan="' + columnCount + '">暂无商品</td></tr>') + '</tbody></table></div></div>';
   }
 
@@ -2178,31 +2190,21 @@
     const rows = maintenanceProducts.map((product) => {
       const id = orderProductId(product);
       const confirming = maintenanceDeletion?.id === id;
-      const note = confirming ? '<div class="order-product-delete-note" role="status">同步移除 ' + maintenanceDeletion.count + ' 条服务要求中的引用</div>' : '';
+      const note = confirming ? '<div class="order-product-delete-note" role="status">同步移除 ' + maintenanceDeletion.count + ' 条<br>服务要求引用</div>' : '';
       const actions = confirming
-        ? orderProductActionButton('confirm-remove', product, '确认删除', 'order-route-row-action order-product-danger') +
-          orderProductActionButton('cancel-remove', product, '取消')
-        : orderProductActionButton('copy', product, '复制') +
-          orderProductActionButton('remove', product, '删除', 'order-route-row-action order-product-danger');
+        ? orderProductActionButton('confirm-remove', product, '确认删除', 'check') +
+          orderProductActionButton('cancel-remove', product, '取消删除', 'close')
+        : orderProductActionButton('copy', product, '复制', 'copy') +
+          orderProductActionButton('remove', product, '删除', 'trash');
       return '<tr data-maintenance-product="' + escapeHtml(id) + '">' + productCellsMarkup(product, false) +
         '<td class="order-product-action-col">' + note + '<div class="order-product-row-actions">' + actions + '</div></td></tr>';
     }).join('');
     const list = productMaintenance.querySelector('[data-product-maintenance-list]');
     const { scrollLeft, scrollTop } = list;
-    list.innerHTML = '<table class="order-route-items order-product-table" aria-label="维护订单商品"><thead><tr>' +
-      productHeadings(true) + '<th class="order-product-action-col">操作</th></tr></thead><tbody>' +
-      (rows || '<tr><td colspan="' + (productFields.length + 1) + '" class="order-product-empty">暂无商品</td></tr>') + '</tbody></table>';
+    list.innerHTML = '<table class="order-route-items order-product-table order-product-quantity-table" aria-label="维护订单商品"><thead><tr>' +
+      productHeadings(true, orderProductColumns) + '<th class="order-product-action-col">操作</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="' + (orderProductColumns.length + 1) + '" class="order-product-empty">暂无商品</td></tr>') + '</tbody></table>';
     list.scrollTo(scrollLeft, scrollTop);
-  }
-
-  function openProductEditor(product) {
-    productEditorId = orderProductId(product);
-    productEditor.querySelector('[data-product-editor-error]').hidden = true;
-    productEditor.querySelector('[data-product-editor-fields]').innerHTML = productFields.map((field) =>
-      '<label class="field"><span class="field-label">' + escapeHtml(field.label) + (field.required ? ' <i class="product-required">*</i>' : '') +
-      '</span>' + productFieldMarkup(field, product[field.key], !field.allocation) + '</label>').join('');
-    productEditor.showModal();
-    productEditor.querySelector('.order-product-editor-grid input:not([readonly]), .order-product-editor-grid select:enabled')?.focus();
   }
 
   function syncProductAllocations(product) {
@@ -2250,27 +2252,6 @@
     product.weight = product.grossWeight;
     product.vol = product.volume;
     product.unit = product.standardUnit;
-  }
-
-  function confirmProductEdit(event) {
-    event.preventDefault();
-    const product = findOrderProduct(productEditorId);
-    if (!product || !canMaintainOrderProducts()) return;
-    const form = event.currentTarget;
-    const standardQty = form.elements.namedItem('standardQty');
-    const message = productQuantityError(productEditorId, standardQty.value);
-    if (message) {
-      const error = productEditor.querySelector('[data-product-editor-error]');
-      error.textContent = message;
-      error.hidden = false;
-      standardQty.focus();
-      return;
-    }
-    allocationFields.forEach(({ key }) => { product[key] = productFieldValue(form.elements.namedItem(key)); });
-    syncProductAliases(product);
-    syncProductAllocations(product);
-    productEditor.close();
-    refreshProductChanges();
   }
 
   function addMaintenanceProduct(source) {
@@ -2344,13 +2325,14 @@
     const remaining = new Set(maintenanceProducts.map(orderProductId));
     const removed = [...previous.keys()].filter((id) => !remaining.has(id));
     productMaintenance.close();
-    if (!changed.length && !removed.length) return;
+    if (!changed.length && !removed.length && maintenanceProducts.every((product) => product.saved)) return;
     state.orderProducts = maintenanceProducts;
     removed.forEach(removeOrderProductReferences);
     changed.forEach((product) => {
       syncProductAliases(product);
       if (previous.has(orderProductId(product))) syncProductAllocations(product);
     });
+    markOrderProductsSaved();
     refreshProductChanges();
   }
 
@@ -2380,7 +2362,6 @@
       productDeleteConfirm.showModal();
       return;
     }
-    if (action === 'quick-edit') openProductEditor(product);
   }
 
   function orderProductPickerMarkup(selectedIds) {
@@ -3160,7 +3141,7 @@
   orderProductPicker?.addEventListener('click', (event) => { if (event.target === orderProductPicker) closeOrderProductPicker(); });
   orderProductPickerBody?.addEventListener('change', (event) => { if (event.target.matches('[data-product-picker-item]')) updateOrderProductPickerSummary(); });
 
-  [productMaintenance, productEditor, productDeleteConfirm].forEach((dialog) => {
+  [productMaintenance, productDeleteConfirm].forEach((dialog) => {
     dialog?.addEventListener('click', (event) => {
       if (event.target.closest('[data-product-dialog-close]')) dialog.close();
     });
@@ -3171,7 +3152,6 @@
   });
   productMaintenance?.addEventListener('input', updateMaintenanceField);
   productMaintenance?.querySelector('form').addEventListener('submit', confirmProductMaintenance);
-  productEditor?.querySelector('form').addEventListener('submit', confirmProductEdit);
   productDeleteConfirm?.querySelector('[data-product-delete-apply]').addEventListener('click', () => {
     const product = findOrderProduct(pendingProductDeletion);
     productDeleteConfirm.close();
@@ -3235,7 +3215,7 @@
   });
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    if (productMaintenance?.open || productEditor?.open || productDeleteConfirm?.open) return;
+    if (productMaintenance?.open || productDeleteConfirm?.open) return;
     if (serviceProductEditor && !serviceProductEditor.hidden) closeServiceProductEditor();
     else if (orderProductPicker && !orderProductPicker.hidden) closeOrderProductPicker();
     else if (feeRouteMenu && !feeRouteMenu.hidden) closeFeeRouteMenu();
